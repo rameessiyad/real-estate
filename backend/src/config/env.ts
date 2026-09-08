@@ -29,9 +29,9 @@ export const env = {
   googleClientId: required("GOOGLE_CLIENT_ID"),
 
   cloudinary: {
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
-    apiKey: process.env.CLOUDINARY_API_KEY ?? "",
-    apiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
+    cloudName: required("CLOUDINARY_CLOUD_NAME"),
+    apiKey: required("CLOUDINARY_API_KEY"),
+    apiSecret: required("CLOUDINARY_API_SECRET"),
   },
 
   rateLimit: {

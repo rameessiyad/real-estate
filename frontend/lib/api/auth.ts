@@ -14,6 +14,8 @@ interface AuthUser {
     firstName: string;
     lastName: string;
     username: string;
+    phone?: string;
+    bio?: string;
   } | null;
 }
 
@@ -24,17 +26,25 @@ interface ApiEnvelope<T> {
 }
 
 export async function login(values: LoginValues) {
-  const { data } = await api.post<ApiEnvelope<AuthTokens>>("/auth/login", values);
+  const { data } = await api.post<ApiEnvelope<AuthTokens>>(
+    "/auth/login",
+    values,
+  );
   return data.data;
 }
 
 export async function signup(values: SignupValues) {
-  const { data } = await api.post<ApiEnvelope<AuthTokens>>("/auth/signup", values);
+  const { data } = await api.post<ApiEnvelope<AuthTokens>>(
+    "/auth/signup",
+    values,
+  );
   return data.data;
 }
 
 export async function googleLogin(credential: string) {
-  const { data } = await api.post<ApiEnvelope<AuthTokens>>("/auth/google", { credential });
+  const { data } = await api.post<ApiEnvelope<AuthTokens>>("/auth/google", {
+    credential,
+  });
   return data.data;
 }
 

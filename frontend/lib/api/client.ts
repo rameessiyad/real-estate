@@ -25,7 +25,7 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        await api.post("/auth/refresh-token");
+        await api.post("/auth/refresh");
         pendingQueue.forEach((cb) => cb());
         pendingQueue = [];
         return api(originalRequest);

@@ -6,6 +6,10 @@ import {
   UpdateListingInput,
 } from "../validations/listing.validation";
 import { getPaginationParams, buildPaginationMeta } from "../utils/pagination";
+import {
+  deleteFromCloudinary,
+  uploadBufferToCloudinary,
+} from "../utils/cloudinaryUpload";
 
 export async function create(ownerId: string, input: CreateListingInput) {
   const { features, ...data } = input;
@@ -120,6 +124,18 @@ export async function publish(id: string, ownerId: string) {
 
 export async function remove(id: string, ownerId: string) {
   await assertOwnership(id, ownerId);
+
+  const images = await prisma.listingImage.findMany({
+    where: { listingId: id },
+    select: { publicId: true },
+  });
+
+  await Promise.all(
+    images
+      .filter((img) => img.publicId)
+      .map((img) => deleteFromCloudinary(img.publicId!)),
+  );
+
   await prisma.listing.delete({ where: { id } });
 }
 
@@ -130,4 +146,73 @@ async function assertOwnership(listingId: string, ownerId: string) {
     throw AppError.forbidden("You do not own this listing");
   }
   return listing;
+}
+
+export async function uploadImages(
+  listingId: string,
+  ownerId: string,
+  files: Express.Multer.File[],
+) {
+  await assertOwnership(listingId, ownerId);
+
+  const existingCount = await prisma.listingImage.count({
+    where: { listingId },
+  });
+
+  const uploaded = await Promise.all(
+    files.map((file) => uploadBufferToCloudinary(file.buffer)),
+  );
+
+  const created = await prisma.$transaction(
+    uploaded.map(({ url, publicId }, index) =>
+      prisma.listingImage.create({
+        data: {
+          listingId,
+          url,
+          publicId,
+          order: existingCount + index,
+        },
+      }),
+    ),
+  );
+
+  return created;
+}
+
+export async function deleteImage(
+  listingId: string,
+  ownerId: string,
+  imageId: string,
+) {
+  await assertOwnership(listingId, ownerId);
+
+  const image = await prisma.listingImage.findUnique({
+    where: { id: imageId },
+  });
+  if (!image || image.listingId !== listingId) {
+    throw AppError.notFound("Image not found");
+  }
+
+  if (image.publicId) {
+    await deleteFromCloudinary(image.publicId);
+  }
+
+  await prisma.listingImage.delete({ where: { id: imageId } });
+}
+
+export async function reorderImages(
+  listingId: string,
+  ownerId: string,
+  order: Array<{ id: string; order: number }>,
+) {
+  await assertOwnership(listingId, ownerId);
+
+  await prisma.$transaction(
+    order.map((item) =>
+      prisma.listingImage.update({
+        where: { id: item.id },
+        data: { order: item.order },
+      }),
+    ),
+  );
 }

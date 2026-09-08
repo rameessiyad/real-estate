@@ -1,3 +1,4 @@
+// components/layout/Navbar.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,6 +8,7 @@ import { Menu, X, Home } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { UserMenu } from "@/components/auth/UserMenu";
+import { PostListingButton } from "@/components/listings/PostListingButton";
 import { useCurrentUser, useLogout } from "@/hooks/useAuth";
 
 const navLinks = [
@@ -68,7 +70,10 @@ export function Navbar() {
           {isLoading ? (
             <div className="h-9 w-9 animate-pulse rounded-full bg-surface-muted" />
           ) : isLoggedIn ? (
-            <UserMenu />
+            <>
+              <PostListingButton />
+              <UserMenu />
+            </>
           ) : (
             <Button variant="primary" size="sm">
               <Link href="/login">Log in</Link>
@@ -116,6 +121,10 @@ export function Navbar() {
               <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
                 {isLoggedIn ? (
                   <>
+                    <PostListingButton
+                      className="[&>button]:w-full"
+                      onNavigate={() => setMobileOpen(false)}
+                    />
                     <Link
                       href="/profile"
                       onClick={() => setMobileOpen(false)}
