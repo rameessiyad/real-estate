@@ -3,9 +3,11 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Home, User } from "lucide-react";
+import { Menu, X, Home } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { UserMenu } from "@/components/auth/UserMenu";
+import { useCurrentUser, useLogout } from "@/hooks/useAuth";
 
 const navLinks = [
   { label: "Buy", href: "/listings?type=buy" },
@@ -18,8 +20,9 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // TODO: replace with real auth state (context/hook/session)
-  const isLoggedIn = false;
+  const { data: user, isLoading } = useCurrentUser();
+  const logoutMutation = useLogout();
+  const isLoggedIn = !!user;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -62,20 +65,14 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           <ThemeToggle />
 
-          {isLoggedIn ? (
-            <Link
-              href="/dashboard"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light text-primary"
-            >
-              <User className="h-5 w-5" />
-            </Link>
+          {isLoading ? (
+            <div className="h-9 w-9 animate-pulse rounded-full bg-surface-muted" />
+          ) : isLoggedIn ? (
+            <UserMenu />
           ) : (
-            <>
-             
-              <Button variant="primary" size="sm">
-                <Link href="/login">Log in</Link>
-              </Button>
-            </>
+            <Button variant="primary" size="sm">
+              <Link href="/login">Log in</Link>
+            </Button>
           )}
         </div>
 
@@ -115,21 +112,38 @@ export function Navbar() {
                   {link.label}
                 </Link>
               ))}
+
               <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
                 {isLoggedIn ? (
-                  <Link
-                    href="/dashboard"
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-primary"
-                  >
-                    My account
-                  </Link>
-                ) : (
                   <>
-                    
-                    <Button variant="gradient" size="sm" fullWidth>
-                      <Link href="/login">Log in</Link>
-                    </Button>
+                    <Link
+                      href="/profile"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-text"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-text"
+                    >
+                      Dashboard
+                    </Link>
+                    <button
+                      onClick={() => {
+                        setMobileOpen(false);
+                        logoutMutation.mutate();
+                      }}
+                      className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-danger"
+                    >
+                      Log out
+                    </button>
                   </>
+                ) : (
+                  <Button variant="gradient" size="sm" fullWidth>
+                    <Link href="/login">Log in</Link>
+                  </Button>
                 )}
               </div>
             </div>
