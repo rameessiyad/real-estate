@@ -1,23 +1,41 @@
-// components/auth/LoginForm.tsx
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginSchema, type LoginValues } from "@/lib/validators/auth.schema";
+import { AxiosError } from "axios";
+import { loginSchema, type LoginValues } from "@/lib/validation/auth";
+import { useLogin } from "@/hooks/useAuth"; 
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 
 export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
+  const router = useRouter();
+  const loginMutation = useLogin();
+
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
 
-  const onSubmit = async (values: LoginValues) => {
-    // TODO: call api.post("/auth/login", values)
-    console.log(values);
+  const onSubmit = (values: LoginValues) => {
+    loginMutation.mutate(values, {
+      onSuccess: () => {
+        router.push("/");
+        router.refresh();
+      },
+    });
   };
+
+  const serverError =
+    loginMutation.error instanceof AxiosError
+      ? (loginMutation.error.response?.data?.message ??
+        "Login failed. Please try again.")
+      : loginMutation.isError
+        ? "Something went wrong. Please try again."
+        : null;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
@@ -29,6 +47,12 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
           Log in to manage your listings
         </p>
       </div>
+
+      {serverError && (
+        <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+          {serverError}
+        </p>
+      )}
 
       <Input
         label="Email"
@@ -55,9 +79,25 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
         </a>
       </div>
 
-      <Button type="submit" variant="gradient" fullWidth loading={isSubmitting}>
+      <Button
+        type="submit"
+        variant="gradient"
+        fullWidth
+        loading={loginMutation.isPending}
+      >
         Log In
       </Button>
+
+      <div className="relative my-1">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-border" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-surface px-3 text-text-muted">or</span>
+        </div>
+      </div>
+
+      <GoogleAuthButton />
 
       <p className="text-center text-sm text-text-muted">
         Don&apos;t have an account?{" "}
