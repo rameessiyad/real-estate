@@ -29,6 +29,21 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+export async function googleLogin(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const { credential } = req.body;
+    const tokens = await authService.googleLogin(credential);
+    setAuthCookies(res, tokens);
+    return sendSuccess(res, tokens, "Logged in successfully");
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function logout(_req: Request, res: Response) {
   res.clearCookie("accessToken", cookieOptions);
   res.clearCookie("refreshToken", cookieOptions);
@@ -44,7 +59,11 @@ export async function me(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-export async function refreshToken(req: Request, res: Response, next: NextFunction) {
+export async function refreshToken(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const token = req.cookies?.refreshToken ?? req.body?.refreshToken;
     const tokens = await authService.refresh(token);
@@ -55,16 +74,27 @@ export async function refreshToken(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function changePassword(req: Request, res: Response, next: NextFunction) {
+export async function changePassword(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
-    await authService.changePassword(req.user!.userId, req.body.currentPassword, req.body.newPassword);
+    await authService.changePassword(
+      req.user!.userId,
+      req.body.currentPassword,
+      req.body.newPassword,
+    );
     return sendSuccess(res, null, "Password changed successfully");
   } catch (err) {
     next(err);
   }
 }
 
-function setAuthCookies(res: Response, tokens: { accessToken: string; refreshToken: string }) {
+function setAuthCookies(
+  res: Response,
+  tokens: { accessToken: string; refreshToken: string },
+) {
   res.cookie("accessToken", tokens.accessToken, cookieOptions);
   res.cookie("refreshToken", tokens.refreshToken, cookieOptions);
 }

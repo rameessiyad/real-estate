@@ -87,7 +87,9 @@ enum NotificationType {
 model User {
   id           String        @id @default(uuid())
   email        String        @unique
-  passwordHash String
+  passwordHash String? // now optional — null for Google-only users
+  provider     AuthProvider  @default(CREDENTIALS)
+  googleId     String?       @unique
   role         Role          @default(USER)
   status       AccountStatus @default(ACTIVE)
   createdAt    DateTime      @default(now())
@@ -112,6 +114,11 @@ model User {
 
   @@index([status])
   @@map("users")
+}
+
+enum AuthProvider {
+  CREDENTIALS
+  GOOGLE
 }
 
 model Profile {

@@ -10,7 +10,10 @@ export const signupSchema = z.object({
       .string()
       .min(3)
       .max(30)
-      .regex(/^[a-zA-Z0-9_.]+$/, "Username can only contain letters, numbers, dots and underscores"),
+      .regex(
+        /^[a-zA-Z0-9_.]+$/,
+        "Username can only contain letters, numbers, dots and underscores",
+      ),
   }),
 });
 
@@ -19,6 +22,10 @@ export const loginSchema = z.object({
     email: z.string().email(),
     password: z.string().min(1, "Password is required"),
   }),
+});
+
+export const googleLoginSchema = z.object({
+  credential: z.string().min(1, "Missing Google credential"),
 });
 
 export const changePasswordSchema = z.object({

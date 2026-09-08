@@ -26,6 +26,8 @@ export const env = {
 
   frontendUrl: process.env.FRONTEND_URL ?? "http://localhost:3000",
 
+  googleClientId: required("GOOGLE_CLIENT_ID"),
+
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
     apiKey: process.env.CLOUDINARY_API_KEY ?? "",
