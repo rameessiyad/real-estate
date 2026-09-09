@@ -12,6 +12,7 @@ import { PostListingButton } from "@/components/listings/PostListingButton";
 import { useCurrentUser, useLogout } from "@/hooks/useAuth";
 
 const navLinks = [
+  { label: "Listings", href: "/listings" },
   { label: "Buy", href: "/listings?type=buy" },
   { label: "Rent", href: "/listings?type=rent" },
   { label: "Sell", href: "/sell" },

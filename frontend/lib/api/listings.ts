@@ -47,6 +47,8 @@ export interface Listing {
   country: string | null;
   status: "DRAFT" | "PUBLISHED" | "SOLD" | "RENTED" | "ARCHIVED" | "SUSPENDED";
   createdAt: string;
+  images?: ListingImage[];
+  _count?: { likes: number; wishlists?: number };
 }
 
 export interface ListingDetail extends Listing {
@@ -58,9 +60,63 @@ export interface ListingDetail extends Listing {
   wishlistedByMe: boolean;
 }
 
+interface ListingsApiResponse {
+  success: boolean;
+  message: string;
+  data: Listing[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface PaginatedListings {
+  listings: Listing[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface ListingsQuery {
+  search?: string;
+  city?: string;
+  propertyType?: string;
+  listingType?: "SALE" | "RENT";
+  minPrice?: number;
+  maxPrice?: number;
+  bedrooms?: number;
+  sort?: "newest" | "price_asc" | "price_desc";
+  page?: number;
+  limit?: number;
+}
+
 export async function createListing(values: CreateListingValues) {
   const { data } = await api.post<ApiEnvelope<Listing>>("/listings", values);
   return data.data;
+}
+
+export async function getListings(
+  query: ListingsQuery = {},
+): Promise<PaginatedListings> {
+  const params = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      params.append(key, String(value));
+    }
+  });
+
+  const { data } = await api.get<ListingsApiResponse>(
+    `/listings?${params.toString()}`,
+  );
+
+  return {
+    listings: data.data,
+    total: data.pagination.total,
+    page: data.pagination.page,
+    totalPages: data.pagination.totalPages,
+  };
 }
 
 export async function getListing(id: string) {
