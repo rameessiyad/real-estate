@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { updateListing, type ListingDetail } from "@/lib/api/listings";
+import { Select } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
 import { useCreateListing } from "@/hooks/useListings";
-import { LISTING_TYPE_OPTIONS } from "@/lib/constants/listings";
+import { LISTING_TYPE_OPTIONS, PROPERTY_TYPE_OPTIONS } from "@/lib/constants/listings";
 import {
   createListingSchema,
   type CreateListingFormInput,
@@ -21,16 +25,31 @@ import { FormSection } from "./FormSection";
 import { WizardHeader } from "./WizardHeader";
 
 export function CreateListingForm({
-  listingType,
-  propertyType,
+  listingType: initialListingType,
+  propertyType: initialPropertyType,
+  listing,
 }: {
   listingType: string;
   propertyType: string;
+  /** Present when editing an existing listing. */
+  listing?: ListingDetail;
 }) {
   const router = useRouter();
+  const toast = useToast();
+  const queryClient = useQueryClient();
   const createListing = useCreateListing();
-  const isLand = propertyType === "LAND";
-  const intent = LISTING_TYPE_OPTIONS.find((l) => l.value === listingType)?.label;
+  const editListing = useMutation({
+    mutationFn: (values: CreateListingValues) =>
+      // An emptied area field clears the stored value.
+      updateListing(listing!.id, { ...values, area: values.area ?? null }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast("Listing updated");
+      router.push("/dashboard/listings");
+    },
+  });
+  const save = listing ? editListing : createListing;
 
   const {
     register,
@@ -41,37 +60,68 @@ export function CreateListingForm({
   } = useForm<CreateListingFormInput, unknown, CreateListingValues>({
     resolver: zodResolver(createListingSchema),
     defaultValues: {
-      listingType: listingType as CreateListingFormInput["listingType"],
-      propertyType: propertyType as CreateListingFormInput["propertyType"],
-      bedrooms: 0,
-      bathrooms: 0,
-      features: [],
+      listingType: initialListingType as CreateListingFormInput["listingType"],
+      propertyType: initialPropertyType as CreateListingFormInput["propertyType"],
+      bedrooms: listing?.bedrooms ?? 0,
+      bathrooms: listing?.bathrooms ?? 0,
+      features: listing?.features.map((f) => f.name) ?? [],
+      ...(listing && {
+        title: listing.title,
+        description: listing.description,
+        price: Number(listing.price),
+        area: listing.area ? Number(listing.area) : "",
+        address: listing.address ?? "",
+        city: listing.city,
+        state: listing.state ?? "",
+        country: listing.country ?? "",
+      }),
     },
   });
+
+  const listingType = useWatch({ control, name: "listingType" });
+  const propertyType = useWatch({ control, name: "propertyType" });
+  const isLand = propertyType === "LAND";
+  const intent = LISTING_TYPE_OPTIONS.find((l) => l.value === listingType)?.label;
 
   const features = useWatch({ control, name: "features" }) ?? [];
   const price = Number(useWatch({ control, name: "price" }));
 
   const onSubmit = (values: CreateListingValues) =>
-    createListing.mutate(values, {
-      onSuccess: (listing) => router.push(`/listings/${listing.id}/images`),
-    });
+    listing
+      ? editListing.mutate(values)
+      : createListing.mutate(values, {
+          onSuccess: (created) => router.push(`/listings/${created.id}/images`),
+        });
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <WizardHeader
-        step={2}
-        title="Tell us about your property"
-        description="These details are what buyers and renters will see."
-      />
-
-      <p className="mb-6 text-sm">
-        <span className="font-semibold">{intent} · {propertyTypeLabel(propertyType)}</span>{" "}
-        <Link href="/listings/create" className="font-semibold text-primary underline">Change</Link>
-      </p>
+      {listing ? (
+        <header className="mb-6">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Edit property</h1>
+          <p className="mt-1 text-sm text-text-muted">Changes are visible as soon as you save.</p>
+        </header>
+      ) : (
+        <>
+          <WizardHeader
+            step={2}
+            title="Tell us about your property"
+            description="These details are what buyers and renters will see."
+          />
+          <p className="mb-6 text-sm">
+            <span className="font-semibold">{intent} · {propertyTypeLabel(propertyType)}</span>{" "}
+            <Link href="/listings/create" className="font-semibold text-primary underline">Change</Link>
+          </p>
+        </>
+      )}
 
       <div className="space-y-6">
         <FormSection title="Basic information">
+          {listing && (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Select label="Listing for" options={[{ value: "SALE", label: "Sale" }, { value: "RENT", label: "Rent" }]} {...register("listingType")} />
+              <Select label="Property type" options={PROPERTY_TYPE_OPTIONS} {...register("propertyType")} />
+            </div>
+          )}
           <Input label="Property title" placeholder="Spacious 3 BHK apartment near the metro" error={errors.title?.message} {...register("title")} />
           <Textarea label="Description" rows={6} hint="At least 20 characters. Mention condition, surroundings and parking." error={errors.description?.message} {...register("description")} />
         </FormSection>
@@ -111,16 +161,16 @@ export function CreateListingForm({
         </FormSection>
       </div>
 
-      {createListing.isError && (
+      {save.isError && (
         <p role="alert" className="mt-6 rounded-md bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
-          {errorMessage(createListing.error, "Couldn't create the listing. Please try again.")}
+          {errorMessage(save.error, "Couldn't save the listing. Please try again.")}
         </p>
       )}
 
       <div className="card sticky bottom-3 z-10 mt-6 flex flex-col gap-3 p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:pl-5">
-        <p className="hidden text-sm text-text-muted sm:block">Saved as a draft, then you add photos.</p>
-        <Button type="submit" loading={createListing.isPending}>
-          Save &amp; continue <ArrowRight className="h-4 w-4" />
+        <p className="hidden text-sm text-text-muted sm:block">{listing ? "" : "Saved as a draft, then you add photos."}</p>
+        <Button type="submit" loading={save.isPending}>
+          {listing ? "Save changes" : "Save & continue"} <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
     </form>

@@ -25,7 +25,7 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="flex items-center gap-1.5 text-xs font-medium text-danger">
+        <p id={`${id}-error`} role="alert" className="flex animate-[field-error_0.2s_ease-out] items-center gap-1.5 text-xs font-medium text-danger">
           <AlertCircle aria-hidden className="h-3.5 w-3.5 shrink-0" />
           {error}
         </p>

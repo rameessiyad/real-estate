@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { motion } from "framer-motion";
 
 /** Preview of an uploaded photo (url) or a not-yet-uploaded file. */
@@ -12,6 +12,9 @@ export function PhotoTile({
   busy,
   disabled,
   onRemove,
+  onMoveLeft,
+  onMoveRight,
+  moving,
 }: {
   url?: string;
   file?: File;
@@ -20,9 +23,13 @@ export function PhotoTile({
   busy?: boolean;
   disabled?: boolean;
   onRemove: () => void;
+  onMoveLeft?: () => void;
+  onMoveRight?: () => void;
+  moving?: boolean;
 }) {
   return (
     <motion.li
+      layout
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-muted"
@@ -55,6 +62,25 @@ export function PhotoTile({
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
       </button>
+      {(onMoveLeft || onMoveRight) && (
+        <div className="absolute inset-x-2 bottom-2 flex justify-between">
+          {[
+            { run: onMoveLeft, Icon: ChevronLeft, label: "earlier" },
+            { run: onMoveRight, Icon: ChevronRight, label: "later" },
+          ].map(({ run, Icon, label }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={run}
+              disabled={!run || moving}
+              aria-label={`Move ${alt} ${label}`}
+              className="flex h-9 w-9 items-center justify-center rounded-md bg-black/70 text-white disabled:invisible"
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+      )}
     </motion.li>
   );
 }

@@ -7,8 +7,10 @@ import {
   useDeleteListingImage,
   useListing,
   usePublishListing,
+  useReorderListingImages,
   useUploadListingImages,
 } from "@/hooks/useListings";
+import { useCurrentUser } from "@/hooks/useAuth";
 import { errorMessage } from "@/lib/utils/format";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/EmptyState";
@@ -32,10 +34,16 @@ export function ListingImagesForm({ listingId }: { listingId: string }) {
   const upload = useUploadListingImages(listingId);
   const remove = useDeleteListingImage(listingId);
   const publish = usePublishListing(listingId);
+  const reorder = useReorderListingImages(listingId);
+  const { data: user } = useCurrentUser();
   const [pending, setPending] = useState<File[]>([]);
 
   if (isLoading) return <Skeleton className="h-96" />;
   if (isError || !listing) return <ErrorState onRetry={() => refetch()} />;
+
+  if (listing.ownerId !== user?.id) {
+    return <ErrorState title="Not your listing" description="Only the owner can manage these photos." />;
+  }
 
   const uploaded = listing.images;
   const isDraft = listing.status === "DRAFT";
@@ -63,7 +71,13 @@ export function ListingImagesForm({ listingId }: { listingId: string }) {
       },
     });
 
-  const error = upload.error ?? remove.error ?? publish.error;
+  const error = upload.error ?? remove.error ?? reorder.error ?? publish.error;
+
+  function move(from: number, to: number) {
+    const ids = uploaded.map((image) => image.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    reorder.mutate(ids);
+  }
 
   return (
     <div>
@@ -107,7 +121,7 @@ export function ListingImagesForm({ listingId }: { listingId: string }) {
         <div>
           <p className="text-sm font-bold">Uploaded ({uploaded.length})</p>
           {uploaded.length ? (
-            <ul className={grid}>
+            <ul className={grid} aria-busy={reorder.isPending}>
               {uploaded.map((image, i) => (
                 <PhotoTile
                   key={image.id}
@@ -117,6 +131,9 @@ export function ListingImagesForm({ listingId }: { listingId: string }) {
                   disabled={remove.isPending}
                   busy={remove.isPending && remove.variables === image.id}
                   onRemove={() => remove.mutate(image.id)}
+                  onMoveLeft={i > 0 ? () => move(i, i - 1) : undefined}
+                  onMoveRight={i < uploaded.length - 1 ? () => move(i, i + 1) : undefined}
+                  moving={reorder.isPending}
                 />
               ))}
             </ul>

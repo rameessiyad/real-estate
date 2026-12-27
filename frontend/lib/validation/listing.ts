@@ -4,8 +4,11 @@ export const createListingSchema = z.object({
   title: z
     .string()
     .min(5, "Title must be at least 5 characters")
-    .max(120, "Title is too long"),
-  description: z.string().min(20, "Description must be at least 20 characters"),
+    .max(150, "Title is too long"),
+  description: z
+    .string()
+    .min(20, "Description must be at least 20 characters")
+    .max(5000, "Description is too long"),
   propertyType: z.enum([
     "HOUSE",
     "APARTMENT",

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/site";
 import { redirect } from "next/navigation";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { CreateListingForm } from "@/components/listings/CreateListingForm";
 import { LISTING_TYPE_OPTIONS, PROPERTY_TYPE_OPTIONS } from "@/lib/constants/listings";
 
-export const metadata: Metadata = { title: "Property details" };
+export const metadata: Metadata = { title: "Property details", robots: NO_INDEX };
 
 export default async function CreateListingDetailsPage({
   searchParams,

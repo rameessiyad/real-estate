@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PROPERTY_TYPE_OPTIONS } from "@/lib/constants/listings";
-import { normalisePlace } from "@/lib/listing-search";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -23,7 +22,7 @@ export function HeroSearch() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const params = new URLSearchParams({ type });
-    const city = normalisePlace(String(form.get("city")));
+    const city = String(form.get("city")).trim();
     const property = String(form.get("property"));
     const max = String(form.get("max"));
     if (city) params.set("city", city);

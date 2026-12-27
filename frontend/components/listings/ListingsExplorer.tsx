@@ -10,6 +10,8 @@ import { formatPrice, propertyTypeLabel } from "@/lib/utils/format";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
+import { FadeIn } from "@/components/ui/FadeIn";
+import { Spinner } from "@/components/ui/Spinner";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Select } from "@/components/ui/Select";
 import { ListingCard, ListingCardSkeleton } from "./ListingCard";
@@ -18,9 +20,12 @@ import { ListingFilters, type FilterUpdates } from "./ListingFilters";
 function chipLabel(key: string, value: string) {
   switch (key) {
     case "type": return value === "rent" ? "For rent" : "For sale";
+    case "q": return `“${value}”`;
     case "property": return propertyTypeLabel(value);
     case "min": return `From ${formatPrice(value)}`;
     case "max": return `Up to ${formatPrice(value)}`;
+    case "minArea": return `From ${value} sq ft`;
+    case "maxArea": return `Up to ${value} sq ft`;
     case "beds": return `${value}+ beds`;
     case "baths": return `${value}+ baths`;
     default: return value;
@@ -36,7 +41,7 @@ export function ListingsExplorer() {
   const query = queryFromParams(new URLSearchParams(searchParams.toString()));
   const page = query.page ?? 1;
 
-  const { data, isLoading, isError, isPlaceholderData, refetch } = useQuery({
+  const { data, isLoading, isFetching, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: ["listings", "search", query],
     queryFn: () => getListings(query),
     placeholderData: keepPreviousData,
@@ -75,7 +80,7 @@ export function ListingsExplorer() {
   // Remounting resets the typed (not yet applied) values when the URL changes.
   const filters = (
     <ListingFilters
-      key={["city", "state", "min", "max"].map((k) => searchParams.get(k)).join("|")}
+      key={["q", "city", "state", "min", "max", "minArea", "maxArea"].map((k) => searchParams.get(k)).join("|")}
       params={searchParams}
       onChange={update}
     />
@@ -98,6 +103,7 @@ export function ListingsExplorer() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold" aria-live="polite">
               {isLoading ? "Finding properties…" : isError ? "" : `${data?.total ?? 0} ${data?.total === 1 ? "property" : "properties"}`}
+              {isFetching && !isLoading && <Spinner label="Updating results" className="ml-2" />}
             </p>
             <div className="flex w-full gap-3 sm:w-auto">
               <Button variant="outline" className="flex-1 lg:hidden" onClick={() => setDrawerOpen(true)}>
@@ -139,20 +145,25 @@ export function ListingsExplorer() {
           )}
 
           <div className="mt-6">
+            <h2 className="sr-only">Results</h2>
             {isError ? (
               <ErrorState onRetry={() => refetch()} />
             ) : !isLoading && listings.length === 0 ? (
               <EmptyState
                 icon={SearchX}
                 title="No properties found"
-                description="Nothing matches these filters yet. City and state need the full name, for example “Kochi”."
+                description="Nothing matches these filters yet. Try widening your search."
                 action={(active.length > 0 || page > 1) && <Button onClick={clearAll}>Clear filters</Button>}
               />
             ) : (
               <div className={`grid gap-6 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${isPlaceholderData ? "opacity-60" : ""}`}>
                 {isLoading
                   ? Array.from({ length: 6 }, (_, i) => <ListingCardSkeleton key={i} />)
-                  : listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+                  : listings.map((listing, i) => (
+                      <FadeIn key={listing.id} delay={(i % 3) * 0.05}>
+                        <ListingCard listing={listing} />
+                      </FadeIn>
+                    ))}
               </div>
             )}
           </div>

@@ -68,7 +68,7 @@ export function CallToAction() {
     <section className="container-page py-16 sm:py-20">
       <Reveal className="card grid overflow-hidden md:grid-cols-2">
         <div className="relative min-h-56">
-          <Image src="/images/hero-property.png" alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover object-left" />
+          <Image src="/images/hero-property.jpg" alt="" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover object-left" />
         </div>
         <div className="p-8 sm:p-12">
           <h2 className="font-heading text-3xl font-semibold tracking-tight">Have a property to sell or rent out?</h2>

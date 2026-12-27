@@ -24,3 +24,7 @@ export function errorMessage(error: unknown, fallback = "Something went wrong. P
   if (error instanceof AxiosError) return error.response?.data?.message ?? fallback;
   return fallback;
 }
+
+export function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}

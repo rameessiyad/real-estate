@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import * as userService from "../services/user.service";
+import { AppError } from "../utils/AppError";
 import { sendSuccess } from "../utils/response";
 
 export async function getByUsername(req: Request, res: Response, next: NextFunction) {
@@ -22,9 +23,8 @@ export async function updateMe(req: Request, res: Response, next: NextFunction) 
 
 export async function uploadProfileImage(req: Request, res: Response, next: NextFunction) {
   try {
-    // TODO: stream req.file.buffer to Cloudinary/S3 and use the resulting URL.
-    const imageUrl = `https://placeholder.example.com/${req.file?.originalname ?? "avatar"}`;
-    const profile = await userService.updateProfileImage(req.user!.userId, imageUrl);
+    if (!req.file) throw AppError.badRequest("No image provided");
+    const profile = await userService.updateProfileImage(req.user!.userId, req.file);
     return sendSuccess(res, profile, "Profile image updated");
   } catch (err) {
     next(err);

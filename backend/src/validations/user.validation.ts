@@ -1,12 +1,19 @@
 import { z } from "zod";
+import { username } from "./auth.validation";
+
+const text = (max: number) => z.string().trim().max(max);
 
 export const updateProfileSchema = z.object({
   body: z.object({
-    firstName: z.string().min(1).optional(),
-    lastName: z.string().min(1).optional(),
-    bio: z.string().max(500).optional(),
-    phone: z.string().max(20).optional(),
-    location: z.string().max(120).optional(),
+    firstName: text(50).min(1).optional(),
+    // Some Google accounts have no last name.
+    lastName: text(50).optional(),
+    username: username.optional(),
+    bio: text(500).optional(),
+    phone: text(20)
+      .regex(/^[0-9+()\-\s]*$/, "Enter a valid phone number")
+      .optional(),
+    location: text(120).optional(),
   }),
 });
 

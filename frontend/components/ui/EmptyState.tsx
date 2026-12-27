@@ -9,13 +9,15 @@ interface EmptyStateProps {
   description: string;
   action?: React.ReactNode;
   className?: string;
+  /** "h1" when this is the whole page. */
+  heading?: "h1" | "h2";
 }
 
-export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, action, className, heading: Heading = "h2" }: EmptyStateProps) {
   return (
     <div className={cn("card border-dashed px-6 py-16 text-center", className)}>
       <Icon aria-hidden className="mx-auto h-8 w-8 text-accent" strokeWidth={1.5} />
-      <h2 className="mt-4 font-heading text-2xl font-semibold text-text">{title}</h2>
+      <Heading className="mt-4 font-heading text-2xl font-semibold text-text">{title}</Heading>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-text-muted">{description}</p>
       {action && <div className="mt-6 flex justify-center gap-3">{action}</div>}
     </div>

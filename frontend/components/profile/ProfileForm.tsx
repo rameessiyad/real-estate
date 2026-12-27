@@ -56,8 +56,7 @@ export function ProfileForm({ user }: { user: User }) {
           <Input label="First name" autoComplete="given-name" error={errors.firstName?.message} {...register("firstName")} />
           <Input label="Last name" autoComplete="family-name" error={errors.lastName?.message} {...register("lastName")} />
         </div>
-        {/* The API does not accept username changes. */}
-        <Input label="Username" readOnly hint="Usernames can't be changed." className="bg-surface-muted text-text-muted" {...register("username")} />
+        <Input label="Username" autoComplete="username" error={errors.username?.message} {...register("username")} />
         <Input label="Phone number" type="tel" autoComplete="tel" maxLength={20} hint="Shown on your published listings." error={errors.phone?.message} {...register("phone")} />
         <Textarea label="Bio" maxLength={280} hint="Up to 280 characters." placeholder="A little about you" error={errors.bio?.message} {...register("bio")} />
       </div>

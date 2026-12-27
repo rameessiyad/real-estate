@@ -96,6 +96,7 @@ model User {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
+  sessions  AuthSession[]
   profile   Profile?
   listings  Listing[]
   likes     Like[]
@@ -122,6 +123,22 @@ enum AuthProvider {
   GOOGLE
 }
 
+// One row per signed-in device. Deleting it ends that session immediately.
+model AuthSession {
+  id                String   @id @default(uuid())
+  userId            String
+  tokenHash         String
+  previousTokenHash String?
+  rotatedAt         DateTime @default(now())
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
 model Profile {
   id           String   @id @default(uuid())
   userId       String   @unique
@@ -130,6 +147,7 @@ model Profile {
   username     String   @unique
   bio          String?  @db.Text
   profileImage String?
+  profileImagePublicId String?
   phone        String?
   location     String?
   createdAt    DateTime @default(now())
@@ -166,6 +184,9 @@ model Listing {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
+  // Restored when an admin lifts a suspension.
+  statusBeforeSuspension ListingStatus?
+
   owner     User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   images    ListingImage[]
   features  PropertyFeature[]
@@ -180,6 +201,8 @@ model Listing {
   @@index([listingType])
   @@index([price])
   @@index([createdAt])
+  @@index([ownerId])
+  @@index([status, createdAt])
   @@map("listings")
 }
 
@@ -222,6 +245,7 @@ model Like {
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@unique([userId, listingId])
+  @@index([listingId])
   @@map("likes")
 }
 
@@ -235,6 +259,7 @@ model Wishlist {
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@unique([userId, listingId])
+  @@index([listingId])
   @@map("wishlists")
 }
 
@@ -248,6 +273,7 @@ model Follow {
   following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@unique([followerId, followingId])
+  @@index([followingId])
   @@map("follows")
 }
 
@@ -293,9 +319,11 @@ model Report {
 
   reporter     User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reportedUser User?    @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  listing      Listing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing      Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
 
   @@index([status])
+  @@index([listingId])
+  @@index([reporterId])
   @@map("reports")
 }
 
@@ -316,6 +344,7 @@ model Notification {
 
   @@index([userId])
   @@index([isRead])
+  @@index([userId, createdAt])
   @@map("notifications")
 }
 
@@ -332,7 +361,8 @@ model AdminAction {
   reason     String?  @db.Text
   createdAt  DateTime @default(now())
 
-  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  // Restrict: deleting an admin must not erase the audit trail.
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
 
   @@index([adminId])
   @@map("admin_actions")

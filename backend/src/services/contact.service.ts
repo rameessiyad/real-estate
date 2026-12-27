@@ -2,15 +2,34 @@ import { prisma } from "../config/database";
 import { AppError } from "../utils/AppError";
 import { notifyUser } from "./notification.service";
 import { getPaginationParams, buildPaginationMeta } from "../utils/pagination";
+import { imageFields, publicUser } from "../utils/selects";
+import { searchable } from "../utils/visibility";
+import { CreateContactInput } from "../validations/contact.validation";
 
-interface CreateContactInput {
-  listingId: string;
-  message: string;
-  phone?: string;
-}
+const inquiry = {
+  id: true,
+  message: true,
+  phone: true,
+  status: true,
+  createdAt: true,
+  listing: {
+    select: {
+      id: true,
+      title: true,
+      city: true,
+      price: true,
+      listingType: true,
+      status: true,
+      images: { select: imageFields, orderBy: { order: "asc" as const }, take: 1 },
+    },
+  },
+} as const;
 
 export async function createContactRequest(senderId: string, input: CreateContactInput) {
-  const listing = await prisma.listing.findUnique({ where: { id: input.listingId } });
+  const listing = await prisma.listing.findFirst({
+    where: { id: input.listingId, ...searchable },
+    select: { ownerId: true },
+  });
   if (!listing) throw AppError.notFound("Listing not found");
   if (listing.ownerId === senderId) {
     throw AppError.badRequest("You cannot contact yourself about your own listing");
@@ -22,50 +41,51 @@ export async function createContactRequest(senderId: string, input: CreateContac
       receiverId: listing.ownerId,
       listingId: input.listingId,
       message: input.message,
-      phone: input.phone,
+      phone: input.phone || null,
     },
+    select: { id: true, status: true, createdAt: true },
   });
 
   await notifyUser(listing.ownerId, "CONTACT_REQUEST", "New contact request", "Someone is interested in your listing");
-
   return contact;
 }
 
 export async function getSentRequests(userId: string, query: Record<string, unknown>) {
   const { page, limit, skip } = getPaginationParams(query);
+  const where = { senderId: userId };
   const [items, total] = await Promise.all([
     prisma.contactRequest.findMany({
-      where: { senderId: userId },
-      include: { listing: true, receiver: { include: { profile: true } } },
+      where,
+      select: { ...inquiry, receiver: { select: publicUser } },
       skip,
       take: limit,
       orderBy: { createdAt: "desc" },
     }),
-    prisma.contactRequest.count({ where: { senderId: userId } }),
+    prisma.contactRequest.count({ where }),
   ]);
   return { items, pagination: buildPaginationMeta(total, page, limit) };
 }
 
 export async function getReceivedRequests(userId: string, query: Record<string, unknown>) {
   const { page, limit, skip } = getPaginationParams(query);
+  const where = { receiverId: userId };
   const [items, total] = await Promise.all([
     prisma.contactRequest.findMany({
-      where: { receiverId: userId },
-      include: { listing: true, sender: { include: { profile: true } } },
+      where,
+      // The sender chose to contact this owner, so their email is shared for the reply.
+      select: { ...inquiry, sender: { select: { ...publicUser, email: true } } },
       skip,
       take: limit,
       orderBy: { createdAt: "desc" },
     }),
-    prisma.contactRequest.count({ where: { receiverId: userId } }),
+    prisma.contactRequest.count({ where }),
   ]);
   return { items, pagination: buildPaginationMeta(total, page, limit) };
 }
 
 export async function updateStatus(id: string, userId: string, status: "READ" | "RESPONDED" | "CLOSED") {
-  const contact = await prisma.contactRequest.findUnique({ where: { id } });
-  if (!contact) throw AppError.notFound("Contact request not found");
-  if (contact.receiverId !== userId) {
-    throw AppError.forbidden("You cannot update this contact request");
-  }
-  return prisma.contactRequest.update({ where: { id }, data: { status } });
+  // 404 for anyone but the receiver, so ids can't be probed.
+  const { count } = await prisma.contactRequest.updateMany({ where: { id, receiverId: userId }, data: { status } });
+  if (!count) throw AppError.notFound("Contact request not found");
+  return { id, status };
 }

@@ -20,6 +20,14 @@ export async function getUsers(req: Request, res: Response, next: NextFunction) 
   }
 }
 
+export async function getUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await adminService.getUser(req.params.id));
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function suspendUser(req: Request, res: Response, next: NextFunction) {
   try {
     const user = await adminService.setUserStatus(req.user!.userId, req.params.id, "SUSPENDED", req.body.reason);
@@ -49,7 +57,7 @@ export async function getListings(req: Request, res: Response, next: NextFunctio
 
 export async function suspendListing(req: Request, res: Response, next: NextFunction) {
   try {
-    const listing = await adminService.setListingStatus(req.user!.userId, req.params.id, "SUSPENDED", req.body.reason);
+    const listing = await adminService.suspendListing(req.user!.userId, req.params.id, req.body.reason);
     return sendSuccess(res, listing, "Listing suspended");
   } catch (err) {
     next(err);
@@ -58,7 +66,7 @@ export async function suspendListing(req: Request, res: Response, next: NextFunc
 
 export async function restoreListing(req: Request, res: Response, next: NextFunction) {
   try {
-    const listing = await adminService.setListingStatus(req.user!.userId, req.params.id, "PUBLISHED");
+    const listing = await adminService.restoreListing(req.user!.userId, req.params.id);
     return sendSuccess(res, listing, "Listing restored");
   } catch (err) {
     next(err);

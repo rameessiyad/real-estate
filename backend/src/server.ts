@@ -8,13 +8,13 @@ async function bootstrap() {
   const app = createApp();
 
   const server = app.listen(env.port, () => {
-    // eslint-disable-next-line no-console
     console.log(`Server running on port ${env.port} [${env.nodeEnv}]`);
   });
 
   const shutdown = async (signal: string) => {
-    // eslint-disable-next-line no-console
     console.log(`${signal} received, shutting down gracefully...`);
+    // Don't let a hung connection block a redeploy.
+    setTimeout(() => process.exit(1), 10_000).unref();
     server.close(async () => {
       await disconnectDatabase();
       process.exit(0);
@@ -23,10 +23,14 @@ async function bootstrap() {
 
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
+  // Log and let the process manager restart a process in an unknown state.
+  process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled rejection:", reason);
+    process.exit(1);
+  });
 }
 
 bootstrap().catch((err) => {
-  // eslint-disable-next-line no-console
   console.error("Failed to start server:", err);
   process.exit(1);
 });

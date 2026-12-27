@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { Bath, BedDouble, Camera, ImageIcon, MapPin, Ruler } from "lucide-react";
 import type { Listing } from "@/lib/api/listings";
 import { formatArea, formatPrice, propertyTypeLabel } from "@/lib/utils/format";
@@ -9,8 +10,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { WishlistButton } from "./WishlistButton";
 
 export function ListingCard({ listing }: { listing: Listing }) {
-  const cover = listing.images?.[0]?.url;
-  const photos = listing.images?.length ?? 0;
+  const [broken, setBroken] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const cover = broken ? undefined : listing.images?.[0]?.url;
+  const photos = listing._count?.images ?? listing.images?.length ?? 0;
   const isRent = listing.listingType === "RENT";
   const showRooms = listing.propertyType !== "LAND";
 
@@ -22,13 +25,15 @@ export function ListingCard({ listing }: { listing: Listing }) {
             src={cover}
             alt={listing.title}
             fill
+            onError={() => setBroken(true)}
+            onLoad={() => setLoaded(true)}
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            className={`object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.04] ${loaded ? "opacity-100" : "opacity-0"}`}
           />
         ) : (
           <span className="flex h-full flex-col items-center justify-center gap-2 text-xs text-text-muted">
             <ImageIcon className="h-7 w-7" strokeWidth={1.5} />
-            No photos yet
+            {broken ? "Photo unavailable" : "No photos yet"}
           </span>
         )}
         <span className="absolute left-3 top-3 rounded bg-white px-2.5 py-1 text-xs font-bold text-ink">

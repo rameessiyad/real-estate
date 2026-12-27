@@ -11,21 +11,31 @@ export function useWishlist(listingId: string) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
-  const queryKey = ["wishlist", user?.id];
+  const queryKey = ["wishlist", user?.id, "ids"];
 
-  const { data: ids } = useQuery({ queryKey, queryFn: getWishlistIds, enabled: !!user });
+  const { data: ids, isLoading } = useQuery({ queryKey, queryFn: getWishlistIds, enabled: !!user });
   const saved = !!user && !!ids?.includes(listingId);
 
   const mutation = useMutation({
     mutationFn: (next: boolean) => setWishlisted(listingId, next),
+    // Optimistic: every card and page showing this listing updates at once.
+    onMutate: async (next) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<string[]>(queryKey, (old = []) =>
+        next ? [...old, listingId] : old.filter((id) => id !== listingId),
+      );
+    },
     onSuccess: (_, next) => toast(next ? "Saved to your wishlist" : "Removed from your wishlist"),
     onError: (error) => toast(errorMessage(error, "Couldn't update your wishlist."), "error"),
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 
   return {
-    saved: mutation.isPending ? mutation.variables : saved,
-    pending: mutation.isPending,
+    saved,
+    pending: mutation.isPending || isLoading,
     toggle: () => (user ? mutation.mutate(!saved) : router.push("/login")),
   };
 }

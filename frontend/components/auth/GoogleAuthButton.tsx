@@ -4,9 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GoogleLogin } from "@react-oauth/google";
 import { useGoogleLogin } from "@/hooks/useAuth";
+import { Spinner } from "@/components/ui/Spinner";
+import { errorMessage } from "@/lib/utils/format";
 import { useTheme } from "@/components/theme/ThemeContext";
 
+/** Hidden when no Google client id is configured, rather than shown broken. */
 export function GoogleAuthButton() {
+  return process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? <GoogleSignIn /> : null;
+}
+
+function GoogleSignIn() {
   const router = useRouter();
   const googleLoginMutation = useGoogleLogin();
   const { resolvedTheme } = useTheme();
@@ -57,13 +64,13 @@ export function GoogleAuthButton() {
 
       {googleLoginMutation.isError && (
         <p role="alert" className="mt-2 text-center text-sm text-danger">
-          Google sign-in failed. Please try again.
+          {errorMessage(googleLoginMutation.error, "Google sign-in failed. Please try again.")}
         </p>
       )}
 
       {googleLoginMutation.isPending && (
-        <p className="mt-2 text-center text-sm text-text-muted">
-          Signing you in…
+        <p className="mt-2 flex items-center gap-2 text-center text-sm text-text-muted">
+          <Spinner label="Signing in" /> Signing you in…
         </p>
       )}
     </div>

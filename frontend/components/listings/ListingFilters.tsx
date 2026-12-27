@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PROPERTY_TYPE_OPTIONS } from "@/lib/constants/listings";
-import { normalisePlace } from "@/lib/listing-search";
 import { cn } from "@/lib/utils";
 
 export type FilterUpdates = Record<string, string | undefined>;
@@ -58,12 +57,15 @@ export function ListingFilters({ params, onChange }: ListingFiltersProps) {
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "");
+    const text = (name: string) => String(form.get(name) ?? "").trim();
     onChange({
-      city: normalisePlace(text("city")) || undefined,
-      state: normalisePlace(text("state")) || undefined,
+      q: text("q") || undefined,
+      city: text("city") || undefined,
+      state: text("state") || undefined,
       min: text("min") || undefined,
       max: text("max") || undefined,
+      minArea: text("minArea") || undefined,
+      maxArea: text("maxArea") || undefined,
     });
   }
 
@@ -81,13 +83,18 @@ export function ListingFilters({ params, onChange }: ListingFiltersProps) {
         value={params.get("property") ?? ""}
         onChange={(e) => onChange({ property: e.target.value || undefined })}
       />
+      <Input name="q" label="Keyword" type="search" maxLength={100} placeholder="e.g. garden, sea view" defaultValue={params.get("q") ?? ""} />
       <Input name="city" label="City" placeholder="e.g. Kochi" defaultValue={params.get("city") ?? ""} />
       <Input name="state" label="State" placeholder="e.g. Kerala" defaultValue={params.get("state") ?? ""} />
       <div className="grid grid-cols-2 gap-3">
         <Input name="min" label="Min price (₹)" type="number" min={1} placeholder="Any" defaultValue={params.get("min") ?? ""} />
         <Input name="max" label="Max price (₹)" type="number" min={1} placeholder="Any" defaultValue={params.get("max") ?? ""} />
       </div>
-      <Button type="submit" variant="outline" fullWidth>Apply location &amp; price</Button>
+      <div className="grid grid-cols-2 gap-3">
+        <Input name="minArea" label="Min sq ft" type="number" min={1} placeholder="Any" defaultValue={params.get("minArea") ?? ""} />
+        <Input name="maxArea" label="Max sq ft" type="number" min={1} placeholder="Any" defaultValue={params.get("maxArea") ?? ""} />
+      </div>
+      <Button type="submit" variant="outline" fullWidth>Apply search</Button>
       <Segmented
         label="Bedrooms"
         value={params.get("beds") ?? ""}

@@ -1,15 +1,11 @@
 import { LoginValues, SignupValues } from "../validation/auth";
 import { api } from "./client";
 
-interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-}
-
 interface AuthUser {
   id: string;
   email: string;
   role: "USER" | "ADMIN";
+  provider: "CREDENTIALS" | "GOOGLE";
   profile?: {
     firstName: string;
     lastName: string;
@@ -17,6 +13,7 @@ interface AuthUser {
     phone?: string;
     bio?: string;
     profileImage?: string | null;
+    location?: string | null;
   } | null;
 }
 
@@ -26,27 +23,17 @@ interface ApiEnvelope<T> {
   data: T;
 }
 
+// Tokens are set as httpOnly cookies; nothing is returned in the body.
 export async function login(values: LoginValues) {
-  const { data } = await api.post<ApiEnvelope<AuthTokens>>(
-    "/auth/login",
-    values,
-  );
-  return data.data;
+  await api.post("/auth/login", values);
 }
 
 export async function signup(values: SignupValues) {
-  const { data } = await api.post<ApiEnvelope<AuthTokens>>(
-    "/auth/signup",
-    values,
-  );
-  return data.data;
+  await api.post("/auth/signup", values);
 }
 
 export async function googleLogin(credential: string) {
-  const { data } = await api.post<ApiEnvelope<AuthTokens>>("/auth/google", {
-    credential,
-  });
-  return data.data;
+  await api.post("/auth/google", { credential });
 }
 
 export async function logout() {

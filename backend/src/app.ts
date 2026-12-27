@@ -3,14 +3,17 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
-import rateLimit from "express-rate-limit";
 
 import { env } from "./config/env";
+import { prisma } from "./config/database";
 import routes from "./routes";
+import { checkOrigin, globalLimiter } from "./middleware/security.middleware";
 import { notFoundHandler, errorHandler } from "./middleware/error.middleware";
 
 export function createApp(): Application {
   const app = express();
+
+  if (env.trustProxy) app.set("trust proxy", env.trustProxy);
 
   // Security headers
   app.use(helmet());
@@ -23,28 +26,30 @@ export function createApp(): Application {
     })
   );
 
-  // Body / cookie parsing
-  app.use(express.json({ limit: "1mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-  app.use(cookieParser());
-
-  // Logging
+  // Logging (first, so rejected requests are logged too)
   app.use(morgan(env.isProd ? "combined" : "dev"));
 
-  // Basic rate limiting (tune per-route limits later, e.g. stricter on /auth)
-  app.use(
-    rateLimit({
-      windowMs: env.rateLimit.windowMs,
-      max: env.rateLimit.max,
-      standardHeaders: true,
-      legacyHeaders: false,
-    })
-  );
+  // Body / cookie parsing
+  app.use(express.json({ limit: "1mb" }));
+  app.use(cookieParser());
 
-  // Health check
+  // Health checks sit before the rate limiter so monitors are never throttled.
+  // /health: the process is up. /health/ready: it can also reach the database.
   app.get("/health", (_req, res) => {
     res.status(200).json({ success: true, message: "OK" });
   });
+  app.get("/health/ready", async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.status(200).json({ success: true, message: "OK" });
+    } catch (error) {
+      console.error("Readiness check failed:", error);
+      res.status(503).json({ success: false, message: "Database unavailable", error: "NOT_READY" });
+    }
+  });
+
+  app.use(globalLimiter);
+  app.use(checkOrigin);
 
   // API routes
   app.use("/api", routes);

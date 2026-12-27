@@ -2,8 +2,6 @@ import "dotenv/config";
 import { prisma } from "../src/config/database";
 import { PropertyType, ListingType, ListingStatus } from "../src/types/prisma";
 
-const OWNER_ID = "1f297d56-2ce8-463a-bba8-59c80df7105c";
-
 interface SeedListing {
   title: string;
   description: string;
@@ -158,21 +156,38 @@ const listings: SeedListing[] = [
   },
 ];
 
+// Listings belong to SEED_OWNER_EMAIL if given, otherwise to a demo account.
+// The demo account has no password, so nobody can log in to it.
+async function findOrCreateOwner() {
+  const email = (process.env.SEED_OWNER_EMAIL ?? "demo-owner@homely.local").toLowerCase();
+  const existing = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  if (process.env.SEED_OWNER_EMAIL) throw new Error(`No user with email ${email}. Sign up first.`);
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      profile: { create: { firstName: "Demo", lastName: "Owner", username: "homely_demo" } },
+    },
+    select: { id: true },
+  });
+  return user.id;
+}
+
 async function main() {
-  const owner = await prisma.user.findUnique({ where: { id: OWNER_ID } });
-
-  if (!owner) {
-    throw new Error(
-      `User with id ${OWNER_ID} not found. Seed a user first, or update OWNER_ID in prisma/seed.ts.`,
-    );
-  }
-
-  console.log(`Seeding ${listings.length} listings for ${owner.email}...`);
+  const ownerId = await findOrCreateOwner();
+  console.log(`Seeding ${listings.length} sample listings...`);
 
   for (const item of listings) {
+    // Safe to run twice.
+    if (await prisma.listing.findFirst({ where: { ownerId, title: item.title }, select: { id: true } })) continue;
+
     const listing = await prisma.listing.create({
       data: {
-        ownerId: OWNER_ID,
+        ownerId,
         title: item.title,
         description: item.description,
         propertyType: item.propertyType,

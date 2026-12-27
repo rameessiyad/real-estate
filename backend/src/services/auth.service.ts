@@ -1,99 +1,115 @@
+import { randomBytes } from "crypto";
 import { prisma } from "../config/database";
 import { hashPassword, comparePassword } from "../utils/password";
-import {
-  signAccessToken,
-  signRefreshToken,
-  verifyRefreshToken,
-} from "../utils/jwt";
 import { AppError } from "../utils/AppError";
 import { SignupInput, LoginInput } from "../validations/auth.validation";
 import { verifyGoogleToken } from "../lib/googleAuth";
+import { selfUser } from "../utils/selects";
+import { createSession } from "./session.service";
+
+const invalidCredentials = () => AppError.unauthorized("Invalid email or password", "INVALID_CREDENTIALS");
+const inactive = () => AppError.forbidden("This account is not active", "ACCOUNT_INACTIVE");
+const insensitive = (value: string) => ({ equals: value, mode: "insensitive" as const });
+
+// Compared against when there is no account, so timing doesn't reveal which emails exist.
+const dummyHash = hashPassword(randomBytes(16).toString("hex"));
 
 export async function signup(input: SignupInput) {
-  const existingEmail = await prisma.user.findUnique({
-    where: { email: input.email },
-  });
-  if (existingEmail) {
+  if (await prisma.user.findFirst({ where: { email: insensitive(input.email) }, select: { id: true } })) {
     throw AppError.conflict("Email already in use", "EMAIL_TAKEN");
   }
-
-  const existingUsername = await prisma.profile.findUnique({
-    where: { username: input.username },
-  });
-  if (existingUsername) {
+  if (await prisma.profile.findFirst({ where: { username: insensitive(input.username) }, select: { id: true } })) {
     throw AppError.conflict("Username already taken", "USERNAME_TAKEN");
   }
-
-  const passwordHash = await hashPassword(input.password);
 
   const user = await prisma.user.create({
     data: {
       email: input.email,
-      passwordHash,
+      passwordHash: await hashPassword(input.password),
       profile: {
-        create: {
-          firstName: input.firstName,
-          lastName: input.lastName,
-          username: input.username,
-        },
+        create: { firstName: input.firstName, lastName: input.lastName, username: input.username },
       },
     },
-    include: { profile: true },
+    select: { id: true, role: true },
   });
 
-  return issueTokens(user.id, user.role);
+  return createSession(user.id, user.role);
 }
 
 export async function login(input: LoginInput) {
-  const user = await prisma.user.findUnique({
-    where: { email: input.email },
-    include: { profile: true },
+  const user = await prisma.user.findFirst({
+    where: { email: insensitive(input.email) },
+    select: { id: true, role: true, status: true, passwordHash: true },
   });
 
-  if (!user || !user.passwordHash) {
-    // no account, or a Google-only account with no password to check
-    throw AppError.unauthorized(
-      "Invalid email or password",
-      "INVALID_CREDENTIALS",
-    );
-  }
-  if (user.status !== "ACTIVE") {
-    throw AppError.forbidden("This account is not active", "ACCOUNT_INACTIVE");
-  }
+  const valid = await comparePassword(input.password, user?.passwordHash ?? (await dummyHash));
+  if (!user?.passwordHash || !valid) throw invalidCredentials();
+  if (user.status !== "ACTIVE") throw inactive();
 
-  const isValid = await comparePassword(input.password, user.passwordHash);
-  if (!isValid) {
-    throw AppError.unauthorized(
-      "Invalid email or password",
-      "INVALID_CREDENTIALS",
-    );
-  }
-
-  return issueTokens(user.id, user.role);
+  return createSession(user.id, user.role);
 }
 
-export async function refresh(refreshToken: string) {
-  let payload;
+export async function googleLogin(idToken: string) {
+  let google;
   try {
-    payload = verifyRefreshToken(refreshToken);
+    google = await verifyGoogleToken(idToken);
   } catch {
-    throw AppError.unauthorized("Invalid or expired refresh token");
+    throw AppError.unauthorized("Google sign-in could not be verified", "GOOGLE_TOKEN_INVALID");
+  }
+  if (!google.emailVerified) {
+    throw AppError.unauthorized("Google email is not verified", "GOOGLE_EMAIL_UNVERIFIED");
   }
 
-  const user = await prisma.user.findUnique({ where: { id: payload.userId } });
-  if (!user || user.status !== "ACTIVE") {
-    throw AppError.unauthorized("User no longer active");
+  const select = { id: true, role: true, status: true } as const;
+  let user = await prisma.user.findUnique({ where: { googleId: google.googleId }, select });
+
+  if (!user) {
+    const email = google.email.toLowerCase();
+    // Never attach Google to an existing account by email alone: signup does not
+    // verify email ownership, so that account may belong to someone else.
+    if (await prisma.user.findFirst({ where: { email: insensitive(email) }, select: { id: true } })) {
+      throw AppError.conflict(
+        "An account with this email already exists. Log in with your password.",
+        "ACCOUNT_EXISTS",
+      );
+    }
+
+    user = await prisma.user.create({
+      data: {
+        email,
+        provider: "GOOGLE",
+        googleId: google.googleId,
+        profile: {
+          create: {
+            firstName: google.firstName || email.split("@")[0],
+            lastName: google.lastName,
+            username: await uniqueUsername(google.firstName || email.split("@")[0]),
+          },
+        },
+      },
+      select,
+    });
   }
 
-  return issueTokens(user.id, user.role);
+  if (user.status !== "ACTIVE") throw inactive();
+  return createSession(user.id, user.role);
 }
 
-export async function changePassword(
-  userId: string,
-  currentPassword: string,
-  newPassword: string,
-) {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+async function uniqueUsername(seed: string) {
+  const base = seed.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) || "user";
+  let candidate = base.length >= 3 ? base : `${base}user`;
+
+  while (await prisma.profile.findFirst({ where: { username: insensitive(candidate) }, select: { id: true } })) {
+    candidate = `${base}${randomBytes(3).toString("hex")}`;
+  }
+  return candidate;
+}
+
+export async function changePassword(userId: string, sid: string, currentPassword: string, newPassword: string) {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { passwordHash: true },
+  });
 
   if (!user.passwordHash) {
     throw AppError.badRequest(
@@ -101,95 +117,20 @@ export async function changePassword(
       "NO_PASSWORD_SET",
     );
   }
-
-  const isValid = await comparePassword(currentPassword, user.passwordHash);
-  if (!isValid) {
-    throw AppError.unauthorized("Current password is incorrect");
+  // 400, not 401: the session is fine, so the client must not try to refresh.
+  if (!(await comparePassword(currentPassword, user.passwordHash))) {
+    throw AppError.badRequest("Current password is incorrect", "WRONG_PASSWORD");
   }
 
-  const passwordHash = await hashPassword(newPassword);
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(newPassword) } }),
+    // Sign out every other device.
+    prisma.authSession.deleteMany({ where: { userId, id: { not: sid } } }),
+  ]);
 }
 
 export async function getCurrentUser(userId: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { profile: true },
-  });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: selfUser });
   if (!user) throw AppError.notFound("User not found");
   return user;
-}
-
-function issueTokens(userId: string, role: "USER" | "ADMIN") {
-  const payload = { userId, role };
-  return {
-    accessToken: signAccessToken(payload),
-    refreshToken: signRefreshToken(payload),
-  };
-}
-
-export async function googleLogin(idToken: string) {
-  const profile = await verifyGoogleToken(idToken);
-
-  if (!profile.emailVerified) {
-    throw AppError.unauthorized(
-      "Google email is not verified",
-      "GOOGLE_EMAIL_UNVERIFIED",
-    );
-  }
-
-  let user = await prisma.user.findUnique({ where: { email: profile.email } });
-
-  if (!user) {
-    const username = await generateUniqueUsername(
-      profile.email,
-      profile.firstName,
-    );
-
-    user = await prisma.user.create({
-      data: {
-        email: profile.email,
-        provider: "GOOGLE",
-        googleId: profile.googleId,
-        profile: {
-          create: {
-            firstName: profile.firstName,
-            lastName: profile.lastName,
-            username,
-          },
-        },
-      },
-    });
-  } else if (!user.googleId) {
-    // existing credentials-based account linking Google for the first time
-    user = await prisma.user.update({
-      where: { id: user.id },
-      data: { googleId: profile.googleId },
-    });
-  }
-
-  if (user.status !== "ACTIVE") {
-    throw AppError.forbidden("This account is not active", "ACCOUNT_INACTIVE");
-  }
-
-  return issueTokens(user.id, user.role);
-}
-
-async function generateUniqueUsername(email: string, firstName: string) {
-  const base =
-    (firstName || email.split("@")[0])
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 20) || "user";
-
-  let username = base;
-  let suffix = 0;
-
-  // Loop until we find a username that isn't taken
-  while (await prisma.profile.findUnique({ where: { username } })) {
-    suffix += 1;
-    username = `${base}${suffix}`;
-  }
-
-  return username;
 }

@@ -1,7 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { Prisma } from "../types/prisma";
 import { AppError } from "../utils/AppError";
-import { env } from "../config/env";
 
 export function notFoundHandler(
   req: Request,
@@ -27,7 +25,7 @@ function isPrismaKnownRequestError(err: unknown): err is {
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ) {
@@ -62,17 +60,32 @@ export function errorHandler(
     }
   }
 
-  console.error(err);
-
-  let message = "Internal server error";
-
-  if (!env.isProd && err instanceof Error) {
-    message = err.message;
+  // Body parser and upload errors are the client's fault.
+  const { name, type, code, status } = (err ?? {}) as {
+    name?: string;
+    type?: string;
+    code?: string;
+    status?: number;
+  };
+  if (name === "MulterError") {
+    const message =
+      code === "LIMIT_FILE_SIZE"
+        ? "Each image must be 10 MB or smaller"
+        : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE"
+          ? "Too many files"
+          : "Invalid upload";
+    return res.status(400).json({ success: false, message, error: "UPLOAD_ERROR" });
   }
+  if (type && status && status < 500) {
+    return res.status(status).json({ success: false, message: "Invalid request body", error: "BAD_REQUEST" });
+  }
+
+  // Details stay in the server log.
+  console.error(`${req.method} ${req.path}`, err);
 
   return res.status(500).json({
     success: false,
-    message,
+    message: "Internal server error",
     error: "INTERNAL_SERVER_ERROR",
   });
 }

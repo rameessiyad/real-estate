@@ -11,15 +11,7 @@ export const SORT_OPTIONS = [
 ] as const;
 
 /** URL keys that count as filters (sort and page do not). */
-export const FILTER_KEYS = ["type", "property", "city", "state", "min", "max", "beds", "baths"] as const;
-
-/** The API matches city/state exactly, so tidy up all-lowercase input. */
-export function normalisePlace(value: string) {
-  const trimmed = value.trim().replace(/\s+/g, " ");
-  return trimmed === trimmed.toLowerCase()
-    ? trimmed.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
-    : trimmed;
-}
+export const FILTER_KEYS = ["q", "type", "property", "city", "state", "min", "max", "minArea", "maxArea", "beds", "baths"] as const;
 
 const positive = (value: string | null) => {
   const num = Number(value);
@@ -34,10 +26,13 @@ export function queryFromParams(params: URLSearchParams): ListingsQuery {
   return {
     listingType: type === "buy" ? "SALE" : type === "rent" ? "RENT" : undefined,
     propertyType: PROPERTY_TYPE_OPTIONS.some((o) => o.value === property) ? property! : undefined,
+    q: params.get("q") || undefined,
     city: params.get("city") || undefined,
     state: params.get("state") || undefined,
     minPrice: positive(params.get("min")),
     maxPrice: positive(params.get("max")),
+    minArea: positive(params.get("minArea")),
+    maxArea: positive(params.get("maxArea")),
     bedrooms: positive(params.get("beds")),
     bathrooms: positive(params.get("baths")),
     sortBy: sort.sortBy,

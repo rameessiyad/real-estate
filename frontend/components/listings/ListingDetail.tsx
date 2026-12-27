@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { Bath, BedDouble, Building2, Check, ChevronLeft, MapPin, Ruler, Share2 } from "lucide-react";
+import { useCurrentUser } from "@/hooks/useAuth";
+import { ReportButton } from "./ReportButton";
 import { useListing } from "@/hooks/useListings";
+import type { ListingDetail as Listing } from "@/lib/api/listings";
 import { formatArea, formatPrice, propertyTypeLabel } from "@/lib/utils/format";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/EmptyState";
@@ -22,16 +25,33 @@ const STATUS_NOTE: Record<string, string> = {
   SUSPENDED: "Suspended",
 };
 
-export function ListingDetail({ listingId }: { listingId: string }) {
+export function ListingDetail({ listingId, initialData }: { listingId: string; initialData?: Listing }) {
   const toast = useToast();
-  const { data: listing, isLoading, isError, refetch } = useListing(listingId);
+  const { data: user } = useCurrentUser();
+  const { data: listing, isLoading, isError, refetch } = useListing(listingId, initialData);
 
   if (isLoading) {
     return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading property">
+      <div aria-busy="true" role="status" aria-label="Loading property">
+        <Skeleton className="mb-4 h-10 w-full" />
         <Skeleton className="h-72 sm:h-[28rem]" />
-        <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="h-40" />
+        <Skeleton className="mt-8 h-4 w-20" />
+        <Skeleton className="mt-3 h-10 w-2/3" />
+        <Skeleton className="mt-3 h-4 w-1/2" />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="space-y-4">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-4" />
+            <Skeleton className="h-4" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+          <div className="card space-y-4 p-6">
+            <Skeleton className="h-9 w-32" />
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -50,12 +70,8 @@ export function ListingDetail({ listingId }: { listingId: string }) {
   const showRooms = listing.propertyType !== "LAND";
   const specs = [
     { icon: Building2, label: "Type", value: propertyTypeLabel(listing.propertyType) },
-    ...(showRooms
-      ? [
-          { icon: BedDouble, label: "Bedrooms", value: listing.bedrooms },
-          { icon: Bath, label: "Bathrooms", value: listing.bathrooms },
-        ]
-      : []),
+    ...(showRooms && listing.bedrooms > 0 ? [{ icon: BedDouble, label: "Bedrooms", value: listing.bedrooms }] : []),
+    ...(showRooms && listing.bathrooms > 0 ? [{ icon: Bath, label: "Bathrooms", value: listing.bathrooms }] : []),
     ...(listing.area ? [{ icon: Ruler, label: "Area", value: formatArea(listing.area) }] : []),
   ];
 
@@ -108,9 +124,9 @@ export function ListingDetail({ listingId }: { listingId: string }) {
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-10">
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
             {specs.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="bg-surface p-4 last:odd:col-span-2 sm:last:odd:col-span-1">
+              <div key={label} className="bg-surface p-4 last:odd:col-span-2">
                 <Icon aria-hidden className="h-5 w-5 text-accent" strokeWidth={1.5} />
                 <dt className="mt-3 text-xs text-text-muted">{label}</dt>
                 <dd className="font-bold">{value}</dd>
@@ -158,6 +174,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
         <aside>
           <div className="lg:sticky lg:top-20">
             <OwnerCard listing={listing} />
+            {user?.id !== listing.ownerId && <ReportButton listingId={listing.id} />}
           </div>
         </aside>
       </div>

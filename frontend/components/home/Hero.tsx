@@ -1,4 +1,5 @@
 import Image from "next/image";
+import heroImage from "@/public/images/hero-property.jpg";
 import { HeroSearch } from "./HeroSearch";
 
 export function Hero() {
@@ -6,7 +7,8 @@ export function Hero() {
     <section>
       <div className="relative isolate overflow-hidden bg-ink">
         <Image
-          src="/images/hero-property.png"
+          src={heroImage}
+          placeholder="blur"
           alt="Modern two-storey house with a pool at sunset"
           fill
           preload

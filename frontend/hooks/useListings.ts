@@ -9,11 +9,14 @@ export function useCreateListing() {
   });
 }
 
-export function useListing(id: string) {
+export function useListing(id: string, initialData?: listingsApi.ListingDetail) {
   return useQuery({
     queryKey: ["listings", id],
     queryFn: () => listingsApi.getListing(id),
     enabled: !!id,
+    // Server-rendered public data: shown at once, then refreshed for this viewer.
+    initialData,
+    initialDataUpdatedAt: 0,
   });
 }
 
@@ -35,6 +38,15 @@ export function useDeleteListingImage(id: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["listings", id] });
     },
+  });
+}
+
+export function useReorderListingImages(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) =>
+      listingsApi.reorderListingImages(id, ids.map((imageId, order) => ({ id: imageId, order }))),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["listings"] }),
   });
 }
 

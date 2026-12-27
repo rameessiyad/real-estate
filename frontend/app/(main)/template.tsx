@@ -1,12 +1,4 @@
-"use client";
-
-import { motion } from "framer-motion";
-
-/** Page transition. Opacity only, so sticky/fixed descendants keep working. */
+/** Page transition in CSS, so server-rendered content is visible before JavaScript runs. */
 export default function Template({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-      {children}
-    </motion.div>
-  );
+  return <div className="animate-[page-in_0.25s_ease-out]">{children}</div>;
 }

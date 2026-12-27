@@ -21,7 +21,6 @@ export interface ListingFeature {
 
 export interface ListingOwner {
   id: string;
-  email: string;
   profile: {
     firstName: string;
     lastName: string;
@@ -31,8 +30,11 @@ export interface ListingOwner {
   } | null;
 }
 
+export type ListingStatus = "DRAFT" | "PUBLISHED" | "SOLD" | "RENTED" | "ARCHIVED" | "SUSPENDED";
+
 export interface Listing {
   id: string;
+  ownerId: string;
   title: string;
   description: string;
   propertyType: string;
@@ -45,10 +47,12 @@ export interface Listing {
   city: string;
   state: string | null;
   country: string | null;
-  status: "DRAFT" | "PUBLISHED" | "SOLD" | "RENTED" | "ARCHIVED" | "SUSPENDED";
+  status: ListingStatus;
   createdAt: string;
+  updatedAt?: string;
   images?: ListingImage[];
-  _count?: { likes: number; wishlists?: number };
+  /** Search results carry only the cover image, with the total here. */
+  _count?: { likes: number; wishlists?: number; images?: number };
 }
 
 export interface ListingDetail extends Listing {
@@ -81,6 +85,7 @@ export interface PaginatedListings {
 
 /** Mirrors the query parameters the backend accepts. */
 export interface ListingsQuery {
+  q?: string;
   city?: string;
   state?: string;
   propertyType?: string;
@@ -89,6 +94,8 @@ export interface ListingsQuery {
   maxPrice?: number;
   bedrooms?: number;
   bathrooms?: number;
+  minArea?: number;
+  maxArea?: number;
   sortBy?: "createdAt" | "price" | "area";
   sortOrder?: "asc" | "desc";
   page?: number;
@@ -125,6 +132,13 @@ export async function getListings(
 export async function getListing(id: string) {
   const { data } = await api.get<ApiEnvelope<ListingDetail>>(`/listings/${id}`);
   return data.data;
+}
+
+export async function updateListing(
+  id: string,
+  values: Omit<Partial<CreateListingValues>, "area"> & { area?: number | null },
+) {
+  await api.patch(`/listings/${id}`, values);
 }
 
 export async function uploadListingImages(id: string, files: File[]) {

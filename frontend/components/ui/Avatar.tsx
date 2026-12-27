@@ -18,7 +18,9 @@ export function Avatar({
     .toUpperCase();
 
   return (
+    // Decorative: the name is always given in text or by the control around it.
     <span
+      aria-hidden
       className={cn(
         "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-bold text-on-primary",
         className,

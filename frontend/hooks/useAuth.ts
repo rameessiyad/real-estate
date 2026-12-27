@@ -20,8 +20,8 @@ export function useLogin() {
   return useMutation({
     mutationFn: (values: LoginValues) => authApi.login(values),
     onSuccess: () => {
-      // /auth/me will now succeed since the cookie is set — refetch it
-      queryClient.invalidateQueries({ queryKey: authKeys.currentUser });
+      // Refetch the user and anything personalised for them.
+      queryClient.invalidateQueries();
     },
   });
 }
@@ -32,7 +32,7 @@ export function useSignup() {
   return useMutation({
     mutationFn: (values: SignupValues) => authApi.signup(values),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: authKeys.currentUser });
+      queryClient.invalidateQueries();
     },
   });
 }
@@ -43,7 +43,7 @@ export function useGoogleLogin() {
   return useMutation({
     mutationFn: (credential: string) => authApi.googleLogin(credential),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: authKeys.currentUser });
+      queryClient.invalidateQueries();
     },
   });
 }
@@ -55,7 +55,9 @@ export function useLogout() {
     mutationFn: authApi.logout,
     onSuccess: () => {
       queryClient.setQueryData(authKeys.currentUser, null);
-      queryClient.invalidateQueries({ queryKey: authKeys.currentUser });
+      // Drop cached private data.
+      queryClient.removeQueries({ queryKey: ["wishlist"] });
+      queryClient.removeQueries({ queryKey: ["listings"] });
     },
   });
 }

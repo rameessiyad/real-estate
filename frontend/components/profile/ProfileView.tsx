@@ -1,8 +1,7 @@
 "use client";
 
 import { useCurrentUser } from "@/hooks/useAuth";
-import { Avatar } from "@/components/ui/Avatar";
-import { PostListingButton } from "@/components/listings/PostListingButton";
+import { AvatarUpload } from "./AvatarUpload";
 import { ProfileForm } from "./ProfileForm";
 
 export function ProfileView() {
@@ -20,34 +19,19 @@ export function ProfileView() {
         <div className="h-24 bg-ink" />
         <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex min-w-0 flex-col sm:flex-row sm:items-end sm:gap-4">
-            <Avatar name={name} src={profile?.profileImage} className="-mt-10 h-20 w-20 border-4 border-surface text-xl" />
+            <AvatarUpload name={name} src={profile?.profileImage} />
             <div className="mt-3 min-w-0">
               <h1 className="truncate font-heading text-3xl font-semibold">{name}</h1>
               {profile?.username && <p className="text-sm text-text-muted">@{profile.username}</p>}
             </div>
           </div>
-          <PostListingButton />
         </div>
       </header>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]">
         <ProfileForm user={user} />
 
-        <aside className="space-y-6">
-          <section className="card p-5">
-            <h2 className="font-heading text-lg font-semibold">Account</h2>
-            <dl className="mt-4 space-y-4 text-sm">
-              <div>
-                <dt className="text-text-muted">Email</dt>
-                <dd className="break-all font-semibold">{user.email}</dd>
-              </div>
-              <div>
-                <dt className="text-text-muted">Account type</dt>
-                <dd className="font-semibold">{user.role === "ADMIN" ? "Administrator" : "Member"}</dd>
-              </div>
-            </dl>
-          </section>
-
+        <div className="space-y-6">
           <section className="card p-5">
             <div className="flex items-center justify-between text-sm font-semibold">
               <h2>Profile completion</h2>
@@ -58,7 +42,7 @@ export function ProfileView() {
             </div>
             <p className="mt-3 text-xs leading-5 text-text-muted">A phone number and short bio help others know who they are dealing with.</p>
           </section>
-        </aside>
+        </div>
       </div>
     </div>
   );

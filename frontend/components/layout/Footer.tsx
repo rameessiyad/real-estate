@@ -16,7 +16,7 @@ const columns = {
   Account: [
     { label: "Log in or sign up", href: "/login" },
     { label: "List your property", href: "/listings/create" },
-    { label: "Your profile", href: "/profile" },
+    { label: "Your dashboard", href: "/dashboard" },
   ],
 };
 

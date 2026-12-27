@@ -8,6 +8,7 @@ import { Menu, Plus, X } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { PostListingButton } from "@/components/listings/PostListingButton";
 import { useCurrentUser, useLogout } from "@/hooks/useAuth";
@@ -52,6 +53,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          {user && <NotificationBell />}
           <div className="hidden items-center gap-2 md:flex">
             {isLoading ? (
               <span className="h-9 w-24 animate-pulse rounded-md bg-surface-muted" />
@@ -99,7 +101,11 @@ export function Navbar() {
               <div className="mt-2 flex flex-col gap-1 border-t border-border pt-3">
                 {user ? (
                   <>
-                    <Link href="/profile" onClick={close} className={mobileLink}>Profile</Link>
+                    <Link href="/dashboard" onClick={close} className={mobileLink}>Dashboard</Link>
+                    <Link href="/dashboard/profile" onClick={close} className={mobileLink}>Profile</Link>
+                    {user.role === "ADMIN" && (
+                      <Link href="/admin" onClick={close} className={mobileLink}>Admin</Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

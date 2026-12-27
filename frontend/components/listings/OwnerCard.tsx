@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Mail, Phone, ShieldAlert } from "lucide-react";
 import type { ListingDetail } from "@/lib/api/listings";
 import { sendContactRequest } from "@/lib/api/contact";
@@ -16,7 +16,14 @@ import { Textarea } from "@/components/ui/Textarea";
 export function OwnerCard({ listing }: { listing: ListingDetail }) {
   const { data: user } = useCurrentUser();
   const [open, setOpen] = useState(false);
-  const send = useMutation({ mutationFn: sendContactRequest });
+  const queryClient = useQueryClient();
+  const send = useMutation({
+    mutationFn: sendContactRequest,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inquiries"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
   const [messageError, setMessageError] = useState<string>();
 
   const { owner } = listing;
@@ -50,7 +57,12 @@ export function OwnerCard({ listing }: { listing: ListingDetail }) {
 
       <div className="mt-5 space-y-3">
         {isOwner ? (
-          <ButtonLink href={`/listings/${listing.id}/images`} fullWidth>Manage photos</ButtonLink>
+          <>
+            <ButtonLink href={`/dashboard/listings/${listing.id}/edit`} fullWidth>Edit listing</ButtonLink>
+            <ButtonLink href={`/listings/${listing.id}/images`} variant="outline" fullWidth>Manage photos</ButtonLink>
+          </>
+        ) : listing.status !== "PUBLISHED" ? (
+          <p className="text-sm text-text-muted">This property is no longer taking inquiries.</p>
         ) : (
           <>
             {user ? (
@@ -79,7 +91,10 @@ export function OwnerCard({ listing }: { listing: ListingDetail }) {
           <div className="py-4 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
             <p className="mt-3 font-semibold">Message sent to {name}</p>
-            <Button className="mt-5" onClick={() => setOpen(false)}>Done</Button>
+            <div className="mt-5 flex justify-center gap-3">
+              <ButtonLink href="/dashboard/inquiries?box=sent" variant="outline">View sent</ButtonLink>
+              <Button onClick={() => setOpen(false)}>Done</Button>
+            </div>
           </div>
         ) : (
           <form onSubmit={onSubmit} noValidate className="space-y-4">

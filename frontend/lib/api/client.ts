@@ -1,60 +1,51 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api",
   withCredentials: true,
 });
 
-let isRefreshing = false;
-let pendingQueue: Array<() => void> = [];
-
-// The app (see useAuth.ts) registers a handler here so this file can
-// trigger a logout without importing react-query or next/navigation.
+// The app (see QueryProvider) registers a handler here so this file can
+// clear the signed-in state without importing react-query.
 let onSessionExpired: (() => void) | null = null;
 export function setSessionExpiredHandler(handler: () => void) {
   onSessionExpired = handler;
 }
 
+// Concurrent requests share one refresh call.
+let refreshing: Promise<void> | null = null;
+
+function refreshSession() {
+  refreshing ??= api
+    .post("/auth/refresh")
+    .then(
+      () => undefined,
+      (error) => {
+        // A 401 means the session is over. Outages are not a logout.
+        if (error.response?.status !== 401) throw error;
+        onSessionExpired?.();
+      },
+    )
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const request = error.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined;
 
-    // Never try to "refresh" the refresh call itself — treat its failure
-    // as a real, final logout.
-    if (originalRequest?.url?.includes("/auth/refresh")) {
-      pendingQueue = [];
-      isRefreshing = false;
-      onSessionExpired?.();
+    // Only an expired access token is worth refreshing. Bad credentials and
+    // signed-out visitors get other codes, and each request retries once.
+    if (!request || request.retried || error.response?.data?.error !== "TOKEN_EXPIRED") {
       return Promise.reject(error);
     }
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          pendingQueue.push(() =>
-            api(originalRequest).then(resolve).catch(reject),
-          );
-        });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        await api.post("/auth/refresh");
-        pendingQueue.forEach((cb) => cb());
-        pendingQueue = [];
-        isRefreshing = false;
-        return api(originalRequest);
-      } catch (refreshError) {
-        pendingQueue = [];
-        isRefreshing = false;
-        onSessionExpired?.(); // <-- this is what you're missing
-        return Promise.reject(refreshError);
-      }
-    }
-
-    return Promise.reject(error);
+    request.retried = true;
+    await refreshSession();
+    // If the session ended, the cookies are gone: public data still loads and
+    // protected requests fail with a plain 401.
+    return api(request);
   },
 );
