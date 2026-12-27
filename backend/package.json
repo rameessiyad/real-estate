@@ -4,7 +4,7 @@
   "description": "Real Estate Marketplace - REST API (Express + Prisma + PostgreSQL)",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "nodemon --watch src --exec ts-node src/server.ts",
+    "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
@@ -48,8 +48,6 @@
     "@types/node": "^20.19.43",
     "@types/streamifier": "^0.1.2",
     "eslint": "^9.39.5",
-    "nodemon": "^3.1.4",
-    "ts-node": "^10.9.2",
     "tsx": "^4.23.13",
     "typescript": "^5.5.4",
     "typescript-eslint": "^8.77.0"
