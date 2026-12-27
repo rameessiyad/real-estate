@@ -29,7 +29,7 @@ export function GoogleAuthButton() {
   return (
     <div
       ref={containerRef}
-      className="w-full overflow-hidden rounded-xl shadow-sm transition-shadow duration-200 hover:shadow-md"
+      className="flex min-h-11 w-full flex-col items-center overflow-hidden [color-scheme:light]"
     >
       {width && (
         <GoogleLogin
@@ -48,11 +48,17 @@ export function GoogleAuthButton() {
           }}
           theme={resolvedTheme === "dark" ? "filled_black" : "outline"}
           size="large"
-          shape="pill"
+          shape="rectangular"
           logo_alignment="left"
           text="continue_with"
-          width={width}
+          width={Math.min(width, 400)}
         />
+      )}
+
+      {googleLoginMutation.isError && (
+        <p role="alert" className="mt-2 text-center text-sm text-danger">
+          Google sign-in failed. Please try again.
+        </p>
       )}
 
       {googleLoginMutation.isPending && (

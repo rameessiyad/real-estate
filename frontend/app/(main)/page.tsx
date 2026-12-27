@@ -1,13 +1,17 @@
 import { Hero } from "@/components/home/Hero";
-import { AnimatedStats } from "@/components/home/AnimatedStats";
-import { FeaturedListings } from "@/components/home/FeaturedListings";
+import { Categories } from "@/components/home/Categories";
+import { LatestListings } from "@/components/home/LatestListings";
+import { HowItWorks, WhyHomely, CallToAction } from "@/components/home/Sections";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <AnimatedStats />
-      <FeaturedListings />
+      <Categories />
+      <LatestListings />
+      <HowItWorks />
+      <WhyHomely />
+      <CallToAction />
     </>
   );
 }

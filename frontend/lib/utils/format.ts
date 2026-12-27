@@ -1,9 +1,26 @@
+import { AxiosError } from "axios";
+import { PROPERTY_TYPE_OPTIONS } from "@/lib/constants/listings";
+
 export function formatPrice(price: string | number): string {
-  const num = typeof price === "string" ? parseFloat(price) : price;
-  if (Number.isNaN(num)) return "Price on request";
+  const num = Number(price);
+  if (!Number.isFinite(num) || num <= 0) return "Price on request";
 
-  if (num >= 10000000) return `₹${(num / 10000000).toFixed(2)} Cr`;
-  if (num >= 100000) return `₹${(num / 100000).toFixed(2)} L`;
-
+  const short = (value: number) => value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  if (num >= 10_000_000) return `₹${short(num / 10_000_000)} Cr`;
+  if (num >= 100_000) return `₹${short(num / 100_000)} L`;
   return `₹${num.toLocaleString("en-IN")}`;
+}
+
+export function formatArea(area: string | number): string {
+  return `${Number(area).toLocaleString("en-IN")} sq ft`;
+}
+
+export function propertyTypeLabel(value: string): string {
+  return PROPERTY_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+/** The API's error message when there is one, otherwise the fallback. */
+export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+  if (error instanceof AxiosError) return error.response?.data?.message ?? fallback;
+  return fallback;
 }

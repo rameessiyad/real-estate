@@ -39,7 +39,11 @@ export function useDeleteListingImage(id: string) {
 }
 
 export function usePublishListing(id: string) {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => listingsApi.publishListing(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+    },
   });
 }

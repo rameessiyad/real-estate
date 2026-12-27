@@ -1,27 +1,27 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { themeInitScript } from "@/lib/theme-script";
 import { ThemeProvider } from "@/components/theme/ThemeContext";
 import { QueryProvider } from "@/lib/providers/QueryProvider";
+import { MotionProvider } from "@/lib/providers/MotionProvider";
+import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
+const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"] });
+const display = Fraunces({ variable: "--font-display", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "RealEstate",
-  description: "Find your next home",
+  title: { default: "Homely — Find your next home", template: "%s · Homely" },
+  description:
+    "Search homes, apartments, villas, land and commercial property for sale or rent, and message owners directly.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} h-full antialiased`}
+      className={`${body.variable} ${display.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body>
@@ -32,7 +32,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
 
         <QueryProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            <MotionProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </MotionProvider>
+          </ThemeProvider>
         </QueryProvider>
       </body>
     </html>

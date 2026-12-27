@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AxiosError } from "axios";
+import { errorMessage } from "@/lib/utils/format";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { AuthDivider } from "@/components/auth/AuthDivider";
 import { signupSchema, type SignupValues } from "@/lib/validation/auth";
 import { useSignup } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/Input";
@@ -29,18 +31,14 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
     });
   };
 
-  const serverError =
-    signupMutation.error instanceof AxiosError
-      ? (signupMutation.error.response?.data?.message ??
-        "Signup failed. Please try again.")
-      : signupMutation.isError
-        ? "Something went wrong. Please try again."
-        : null;
+  const serverError = signupMutation.isError
+    ? errorMessage(signupMutation.error, "Signup failed. Please try again.")
+    : null;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
       <div>
-        <h1 className="font-heading text-2xl font-bold text-text">
+        <h1 className="font-heading text-3xl font-semibold text-text">
           Create your account
         </h1>
         <p className="mt-1 text-sm text-text-muted">
@@ -49,20 +47,22 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
       </div>
 
       {serverError && (
-        <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
           {serverError}
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input
           label="First name"
+          autoComplete="given-name"
           placeholder="John"
           error={errors.firstName?.message}
           {...register("firstName")}
         />
         <Input
           label="Last name"
+          autoComplete="family-name"
           placeholder="Doe"
           error={errors.lastName?.message}
           {...register("lastName")}
@@ -71,27 +71,29 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
 
       <Input
         label="Username"
+          autoComplete="username"
         placeholder="johndoe"
         error={errors.username?.message}
         {...register("username")}
       />
       <Input
         label="Email"
+          autoComplete="email"
         type="email"
         placeholder="you@example.com"
         error={errors.email?.message}
         {...register("email")}
       />
-      <Input
+      <PasswordInput
         label="Password"
-        type="password"
+          autoComplete="new-password"
         placeholder="••••••••"
         error={errors.password?.message}
         {...register("password")}
       />
-      <Input
+      <PasswordInput
         label="Confirm password"
-        type="password"
+          autoComplete="new-password"
         placeholder="••••••••"
         error={errors.confirmPassword?.message}
         {...register("confirmPassword")}
@@ -99,21 +101,14 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
 
       <Button
         type="submit"
-        variant="gradient"
+        size="lg"
         fullWidth
         loading={signupMutation.isPending}
       >
         Create Account
       </Button>
 
-      <div className="relative my-1">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="bg-surface px-3 text-text-muted">or</span>
-        </div>
-      </div>
+      <AuthDivider />
 
       <GoogleAuthButton />
 
@@ -122,7 +117,7 @@ export function SignupForm({ onSwitch }: { onSwitch: () => void }) {
         <button
           type="button"
           onClick={onSwitch}
-          className="font-semibold text-primary cursor-pointer hover:underline"
+          className="font-semibold text-primary hover:underline"
         >
           Log in
         </button>

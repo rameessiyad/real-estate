@@ -5,32 +5,40 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AuthIllustration } from "@/components/auth/AuthIllustration";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { SignupForm } from "@/components/auth/SignupForm";
+import { Logo } from "@/components/ui/Logo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-dvh lg:grid-cols-2">
       <AuthIllustration />
 
-      <div className="flex items-center justify-center bg-bg px-6 py-12">
-        <div className="w-full max-w-sm overflow-hidden">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={mode}
-              initial={{ opacity: 0, x: mode === "login" ? -24 : 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: mode === "login" ? 24 : -24 }}
-              transition={{ duration: 0.25, ease: "easeInOut" }}
-            >
-              {mode === "login" ? (
-                <LoginForm onSwitch={() => setMode("signup")} />
-              ) : (
-                <SignupForm onSwitch={() => setMode("login")} />
-              )}
-            </motion.div>
-          </AnimatePresence>
+      <div className="flex flex-col px-4 py-4 sm:px-8">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeToggle />
         </div>
+        <main className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-sm">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={mode}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18 }}
+              >
+                {mode === "login" ? (
+                  <LoginForm onSwitch={() => setMode("signup")} />
+                ) : (
+                  <SignupForm onSwitch={() => setMode("login")} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </main>
       </div>
     </div>
   );

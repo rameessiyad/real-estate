@@ -79,15 +79,18 @@ export interface PaginatedListings {
   totalPages: number;
 }
 
+/** Mirrors the query parameters the backend accepts. */
 export interface ListingsQuery {
-  search?: string;
   city?: string;
+  state?: string;
   propertyType?: string;
   listingType?: "SALE" | "RENT";
   minPrice?: number;
   maxPrice?: number;
   bedrooms?: number;
-  sort?: "newest" | "price_asc" | "price_desc";
+  bathrooms?: number;
+  sortBy?: "createdAt" | "price" | "area";
+  sortOrder?: "asc" | "desc";
   page?: number;
   limit?: number;
 }

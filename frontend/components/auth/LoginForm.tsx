@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AxiosError } from "axios";
+import { errorMessage } from "@/lib/utils/format";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { AuthDivider } from "@/components/auth/AuthDivider";
 import { loginSchema, type LoginValues } from "@/lib/validation/auth";
 import { useLogin } from "@/hooks/useAuth"; 
 import { Input } from "@/components/ui/Input";
@@ -29,27 +31,23 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
     });
   };
 
-  const serverError =
-    loginMutation.error instanceof AxiosError
-      ? (loginMutation.error.response?.data?.message ??
-        "Login failed. Please try again.")
-      : loginMutation.isError
-        ? "Something went wrong. Please try again."
-        : null;
+  const serverError = loginMutation.isError
+    ? errorMessage(loginMutation.error, "Login failed. Please try again.")
+    : null;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
       <div>
-        <h1 className="font-heading text-2xl font-bold text-text">
+        <h1 className="font-heading text-3xl font-semibold text-text">
           Welcome back
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          Log in to manage your listings
+          Log in to save properties and manage listings
         </p>
       </div>
 
       {serverError && (
-        <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
           {serverError}
         </p>
       )}
@@ -58,44 +56,28 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
         label="Email"
         type="email"
         placeholder="you@example.com"
+        autoComplete="email"
         error={errors.email?.message}
         {...register("email")}
       />
-      <Input
+      <PasswordInput
         label="Password"
-        type="password"
         placeholder="••••••••"
+        autoComplete="current-password"
         error={errors.password?.message}
         {...register("password")}
       />
 
-      <div className="flex items-center justify-between text-sm">
-        <label className="flex items-center gap-2 text-text-muted">
-          <input type="checkbox" className="rounded border-border" />
-          Remember me
-        </label>
-        <a href="#" className="font-medium text-primary hover:underline">
-          Forgot password?
-        </a>
-      </div>
-
       <Button
         type="submit"
-        variant="gradient"
+        size="lg"
         fullWidth
         loading={loginMutation.isPending}
       >
         Log In
       </Button>
 
-      <div className="relative my-1">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="bg-surface px-3 text-text-muted">or</span>
-        </div>
-      </div>
+      <AuthDivider />
 
       <GoogleAuthButton />
 
@@ -104,7 +86,7 @@ export function LoginForm({ onSwitch }: { onSwitch: () => void }) {
         <button
           type="button"
           onClick={onSwitch}
-          className="font-semibold cursor-pointer text-primary hover:underline"
+          className="font-semibold text-primary hover:underline"
         >
           Sign up
         </button>

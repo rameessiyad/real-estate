@@ -1,29 +1,32 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-
+import { RequireAuth } from "@/components/auth/RequireAuth";
 import { CreateListingForm } from "@/components/listings/CreateListingForm";
+import { LISTING_TYPE_OPTIONS, PROPERTY_TYPE_OPTIONS } from "@/lib/constants/listings";
+
+export const metadata: Metadata = { title: "Property details" };
 
 export default async function CreateListingDetailsPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    listingType?: string;
-    propertyType?: string;
-  }>;
+  searchParams: Promise<{ listingType?: string; propertyType?: string }>;
 }) {
   const { listingType, propertyType } = await searchParams;
 
-  if (!listingType || !propertyType) {
+  if (
+    !listingType ||
+    !propertyType ||
+    !LISTING_TYPE_OPTIONS.some((o) => o.value === listingType) ||
+    !PROPERTY_TYPE_OPTIONS.some((o) => o.value === propertyType)
+  ) {
     redirect("/listings/create");
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-bg px-4 py-8 sm:px-6 lg:px-12 lg:py-14">
-      <div className="mx-auto max-w-4xl">
-        <CreateListingForm
-          listingType={listingType}
-          propertyType={propertyType}
-        />
-      </div>
-    </main>
+    <div className="container-page max-w-4xl py-10">
+      <RequireAuth>
+        <CreateListingForm listingType={listingType} propertyType={propertyType} />
+      </RequireAuth>
+    </div>
   );
 }

@@ -16,6 +16,7 @@ interface AuthUser {
     username: string;
     phone?: string;
     bio?: string;
+    profileImage?: string | null;
   } | null;
 }
 

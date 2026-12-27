@@ -1,229 +1,103 @@
 "use client";
 
 import Image from "next/image";
-
 import Link from "next/link";
-
-import { useState } from "react";
-
-import { motion } from "framer-motion";
-
-import {
-  Bed,
-  Bath,
-  Square,
-  MapPin,
-  ArrowUpRight,
-  Heart,
-  ImageIcon,
-  Sparkles,
-} from "lucide-react";
-
+import { Bath, BedDouble, Camera, ImageIcon, MapPin, Ruler } from "lucide-react";
 import type { Listing } from "@/lib/api/listings";
+import { formatArea, formatPrice, propertyTypeLabel } from "@/lib/utils/format";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { WishlistButton } from "./WishlistButton";
 
-import { formatPrice } from "@/lib/utils/format";
-
-interface ListingCardProps {
-  listing: Listing & {
-    images?: {
-      url: string;
-    }[];
-  };
-
-  index?: number;
-}
-
-export function ListingCard({ listing, index = 0 }: ListingCardProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
-
-  const image = listing.images?.[0]?.url ?? "/images/property-placeholder.jpg";
-
-  const imageCount = listing.images?.length ?? 0;
-
+export function ListingCard({ listing }: { listing: Listing }) {
+  const cover = listing.images?.[0]?.url;
+  const photos = listing.images?.length ?? 0;
   const isRent = listing.listingType === "RENT";
+  const showRooms = listing.propertyType !== "LAND";
 
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 40,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        margin: "-80px",
-      }}
-      transition={{
-        duration: 0.55,
-        delay: index * 0.07,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      whileHover={{
-        y: -8,
-      }}
-      className="group overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition-shadow duration-300 hover:shadow-2xl"
-    >
-      {/* =========================================================
-          IMAGE
-      ========================================================== */}
+    <article className="card group relative flex h-full flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lg">
+      <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
+        {cover ? (
+          <Image
+            src={cover}
+            alt={listing.title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          />
+        ) : (
+          <span className="flex h-full flex-col items-center justify-center gap-2 text-xs text-text-muted">
+            <ImageIcon className="h-7 w-7" strokeWidth={1.5} />
+            No photos yet
+          </span>
+        )}
+        <span className="absolute left-3 top-3 rounded bg-white px-2.5 py-1 text-xs font-bold text-ink">
+          {listing.status === "SOLD"
+            ? "Sold"
+            : listing.status === "RENTED"
+              ? "Rented"
+              : isRent
+                ? "For rent"
+                : "For sale"}
+        </span>
+        {photos > 1 && (
+          <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded bg-black/70 px-2 py-1 text-xs font-medium text-white">
+            <Camera aria-hidden className="h-3.5 w-3.5" /> {photos}
+          </span>
+        )}
+      </div>
 
-      <Link href={`/listings/${listing.id}`}>
-        <div className="relative h-64 overflow-hidden bg-surface-muted">
-          {/* Image */}
-          <motion.div
-            whileHover={{
-              scale: 1.08,
-            }}
-            transition={{
-              duration: 0.7,
-              ease: "easeOut",
-            }}
-            className="absolute inset-0"
-          >
-            <Image
-              src={image}
-              alt={listing.title}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-              className="object-cover"
-            />
-          </motion.div>
+      <WishlistButton listingId={listing.id} title={listing.title} className="absolute right-3 top-3 z-10" />
 
-          {/* Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
-
-          {/* Top row */}
-          <div className="absolute left-4 right-4 top-4 flex items-start justify-between">
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-text shadow-lg backdrop-blur-md">
-                {isRent ? "For Rent" : "For Sale"}
-              </span>
-
-              {index === 0 && (
-                <span className="flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-lg">
-                  <Sparkles className="h-3 w-3" />
-                  Featured
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              aria-label={`Save ${listing.title}`}
-              onClick={(event) => {
-                event.preventDefault();
-                setIsFavorite((value) => !value);
-              }}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-lg backdrop-blur-md transition-all hover:scale-110 ${
-                isFavorite
-                  ? "bg-danger text-white"
-                  : "bg-white/90 text-text hover:text-danger"
-              }`}
-            >
-              <Heart
-                className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`}
-              />
-            </button>
-          </div>
-
-          {/* Bottom info */}
-          <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-white/80">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-
-                <span className="truncate text-xs font-medium">
-                  {listing.city}
-                </span>
-              </div>
-            </div>
-
-            {imageCount > 0 && (
-              <div className="flex shrink-0 items-center gap-1 rounded-full bg-black/45 px-2.5 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-                <ImageIcon className="h-3 w-3" />
-                {imageCount}
-              </div>
-            )}
-          </div>
-        </div>
-      </Link>
-
-      {/* =========================================================
-          CONTENT
-      ========================================================== */}
-
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link href={`/listings/${listing.id}`}>
-              <h3 className="line-clamp-1 font-heading text-xl font-bold text-text transition-colors hover:text-primary">
-                {listing.title}
-              </h3>
-            </Link>
-
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-text-muted">
-              <MapPin className="h-3.5 w-3.5 text-primary" />
-
-              <span className="truncate">{listing.city}</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Price */}
-        <p className="mt-4 font-heading text-2xl font-extrabold text-primary">
+      <div className="flex flex-1 flex-col p-5">
+        <p className="font-heading text-2xl font-semibold text-text">
           {formatPrice(listing.price)}
-          {isRent && (
-            <span className="ml-1 text-sm font-medium text-text-muted">
-              /month
-            </span>
-          )}
+          {isRent && <span className="font-sans text-sm font-medium text-text-muted"> /month</span>}
+        </p>
+        <h3 className="mt-1.5 line-clamp-1 font-semibold text-text">
+          {/* Stretched link: the whole card is clickable. */}
+          <Link href={`/listings/${listing.id}`} className="after:absolute after:inset-0 group-hover:text-primary">
+            {listing.title}
+          </Link>
+        </h3>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-text-muted">
+          <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{[listing.city, listing.state].filter(Boolean).join(", ")}</span>
         </p>
 
-        {/* Stats */}
-        {listing.propertyType !== "LAND" && (
-          <div className="mt-5 flex items-center gap-3 border-t border-border pt-4 text-xs text-text-muted">
-            <div className="flex items-center gap-1.5">
-              <Bed className="h-4 w-4 text-text-muted" />
-
-              <span>{listing.bedrooms ?? 0} Beds</span>
-            </div>
-
-            <span className="h-4 w-px bg-border" />
-
-            <div className="flex items-center gap-1.5">
-              <Bath className="h-4 w-4 text-text-muted" />
-
-              <span>{listing.bathrooms ?? 0} Baths</span>
-            </div>
-
-            {listing.area && (
-              <>
-                <span className="h-4 w-px bg-border" />
-
-                <div className="flex items-center gap-1.5">
-                  <Square className="h-4 w-4 text-text-muted" />
-
-                  <span>{listing.area} sqft</span>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Action */}
-        <Link href={`/listings/${listing.id}`}>
-          <button
-            type="button"
-            className="mt-5 flex h-11 w-full items-center justify-center rounded-xl border border-border bg-bg text-sm font-semibold text-text transition-all duration-300 hover:border-primary hover:bg-primary hover:text-white group-hover:shadow-md"
-          >
-            View property
-            <ArrowUpRight className="ml-2 h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </button>
-        </Link>
+        <ul className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4 text-sm text-text-muted">
+          <li className="font-semibold text-accent">{propertyTypeLabel(listing.propertyType)}</li>
+          {showRooms && listing.bedrooms > 0 && (
+            <li className="flex items-center gap-1.5">
+              <BedDouble aria-hidden className="h-4 w-4" /> {listing.bedrooms} bed
+            </li>
+          )}
+          {showRooms && listing.bathrooms > 0 && (
+            <li className="flex items-center gap-1.5">
+              <Bath aria-hidden className="h-4 w-4" /> {listing.bathrooms} bath
+            </li>
+          )}
+          {listing.area && (
+            <li className="flex items-center gap-1.5">
+              <Ruler aria-hidden className="h-4 w-4" /> {formatArea(listing.area)}
+            </li>
+          )}
+        </ul>
       </div>
-    </motion.article>
+    </article>
+  );
+}
+
+export function ListingCardSkeleton() {
+  return (
+    <div className="card overflow-hidden">
+      <Skeleton className="aspect-[4/3] rounded-none" />
+      <div className="space-y-3 p-5">
+        <Skeleton className="h-7 w-1/2" />
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-4 w-full" />
+      </div>
+    </div>
   );
 }
